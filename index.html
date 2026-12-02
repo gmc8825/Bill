@@ -423,6 +423,7 @@ $("btnSave").addEventListener("click", ()=>{
   };
   db.records.push(rec);
   saveDB();
+  schedulePush();          // ← 新增：保存后自动同步
   $("inAmount").value = ""; $("inNote").value = "";
   renderAll();
   toast((rec.type === "收入" ? "已记收入 " : "已记支出 ") + money(rec.amount));
@@ -471,6 +472,7 @@ $("listBox").addEventListener("click", e=>{
   if(!confirm("删除这条记录？")) return;
   db.records = db.records.filter(r=>r.id !== id);
   saveDB(); renderAll(); toast("已删除");
+  schedulePush();          // ← 新增：删除后自动同步
 });
 function esc(s){
   return String(s||"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -519,6 +521,7 @@ $("btnSaveOpening").addEventListener("click", ()=>{
   const v = parseFloat($("inOpening").value);
   db.opening = isNaN(v) ? 0 : Math.round(v*100)/100;
   saveDB(); renderAll(); toast("期初余额已保存");
+  schedulePush();          // ← 新增：改期初余额后自动同步
 });
 
 /* =========================================================
@@ -857,7 +860,7 @@ function fillDays(){
   dd.value = keep;
 }
 
-/* ---------- Gist 备份 ---------- */
+/* ---------- Gist 备份（含自动同步） ---------- */
 function setStatus(el, type, msg){
   el.className = "status " + type;
   el.textContent = msg;
@@ -878,6 +881,57 @@ async function gistRequest(method, path, token, body){
   }
   return r.json();
 }
+
+/* 上传：覆盖当前 Gist（内部复用） */
+async function pushToGist(showStatus){
+  const token = (cfg.gistToken || "").trim();
+  const gid = (cfg.gistId || "").trim();
+  if(!token || !gid) return false;
+  const payload = {
+    description: "记账本备份 " + new Date().toLocaleString("zh-CN"),
+    public: false,
+    files: { "ledger.json": { content: JSON.stringify(db, null, 2) } }
+  };
+  try{
+    await gistRequest("PATCH", "/" + gid, token, payload);
+    if(showStatus) setStatus($("gistStatus"),"ok","已自动同步 · " + new Date().toLocaleTimeString("zh-CN"));
+    return true;
+  }catch(err){
+    if(showStatus) setStatus($("gistStatus"),"err","自动同步失败：" + err.message);
+    return false;
+  }
+}
+
+/* 防抖：保存后 3 秒再推送，避免连续操作频繁请求 */
+let pushTimer = null;
+function schedulePush(){
+  if(!cfg.gistToken || !cfg.gistId) return;
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(()=>{ pushToGist(true); }, 3000);
+}
+
+/* 拉取：用云端覆盖本地 */
+async function pullFromGist(silent){
+  const token = (cfg.gistToken || "").trim();
+  const gid = (cfg.gistId || "").trim();
+  if(!token || !gid) return false;
+  try{
+    const j = await gistRequest("GET", "/" + gid, token);
+    const f = j.files["ledger.json"] || Object.values(j.files||{})[0];
+    if(!f || !f.content) throw new Error("Gist 里没找到 ledger.json");
+    const d = JSON.parse(f.content);
+    if(!d || !Array.isArray(d.records)) throw new Error("内容格式不对");
+    db = d; db.opening = Number(db.opening)||0;
+    saveDB(); renderAll();
+    if(!silent) setStatus($("gistStatus"),"ok","已恢复 " + db.records.length + " 条记录");
+    return true;
+  }catch(err){
+    if(!silent) setStatus($("gistStatus"),"err","失败：" + err.message);
+    return false;
+  }
+}
+
+/* 按钮：手动上传（首次创建 Gist / 手动覆盖） */
 $("btnGistUp").addEventListener("click", async ()=>{
   const el = $("gistStatus");
   const token = $("inGistToken").value.trim();
@@ -901,26 +955,18 @@ $("btnGistUp").addEventListener("click", async ()=>{
     setStatus(el,"err","失败：" + err.message);
   }
 });
+
+/* 按钮：手动从云端恢复（会把输入框里的值写进 cfg） */
 $("btnGistDown").addEventListener("click", async ()=>{
   const el = $("gistStatus");
   const token = $("inGistToken").value.trim();
   const gid = $("inGistId").value.trim();
   if(!token || !gid){ setStatus(el,"err","Token 和 Gist ID 都要填"); return; }
   if(!confirm("会用云端数据覆盖本机全部记录，确定？")) return;
+  cfg.gistToken = token; cfg.gistId = gid; saveCfg(cfg);   // 先落到配置，pullFromGist 才能读到
   setStatus(el,"info","读取中…");
-  try{
-    const j = await gistRequest("GET", "/" + gid, token);
-    const f = j.files["ledger.json"] || Object.values(j.files||{})[0];
-    if(!f || !f.content) throw new Error("Gist 里没找到 ledger.json");
-    const d = JSON.parse(f.content);
-    if(!d || !Array.isArray(d.records)) throw new Error("内容格式不对");
-    db = d; db.opening = Number(db.opening)||0;
-    saveDB(); renderAll();
-    cfg.gistToken = token; cfg.gistId = gid; saveCfg(cfg);
-    setStatus(el,"ok","已恢复 " + db.records.length + " 条记录");
-  }catch(err){
-    setStatus(el,"err","失败：" + err.message);
-  }
+  const ok = await pullFromGist(false);
+  if(ok) renderHeader();
 });
 
 /* ---------- 清空 ---------- */
@@ -928,6 +974,7 @@ $("btnClear").addEventListener("click", ()=>{
   if(!confirm("确定清空所有记录？（期初余额保留）")) return;
   if(!confirm("再确认一次：清空后只能用备份恢复。")) return;
   db.records = []; saveDB(); renderAll(); toast("已清空");
+  schedulePush();
 });
 
 /* ---------- 渲染总入口 ---------- */
@@ -943,12 +990,23 @@ document.querySelector("nav").addEventListener("click", e=>{
   window.scrollTo({top:0, behavior:"smooth"});
 });
 
+/* ---------- 切回标签页时自动拉一次（可选，成本很低） ---------- */
+document.addEventListener("visibilitychange", ()=>{
+  if(document.visibilityState === "visible" && cfg.gistToken && cfg.gistId){
+    pullFromGist(true);
+  }
+});
+
 /* ---------- 启动 ---------- */
 (function init(){
   fillDateSelects();
   $("inMonth").addEventListener("change", fillDays);
   fillC1();
   renderAll();
+  // 已配置 Gist 则页面加载时自动拉取云端最新数据
+  if(cfg.gistToken && cfg.gistId){
+    pullFromGist(true);
+  }
 })();
 </script>
 </body>
