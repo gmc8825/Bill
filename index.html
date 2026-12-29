@@ -979,19 +979,24 @@ async function cloudAuth(mode){
   try{
     await ensureNeonClient();
     cloudStatus("info",mode==="register"?"正在创建账户…":"正在登录…");
+    let authResult;
     if(mode==="register"){
-      await neon.auth.signUp.email({
+      authResult = await neon.auth.signUp.email({
         email:input.email,
         password:input.password,
         name:input.username
       });
+    }else{
+      authResult = await neon.auth.signIn.email({
+        email:input.email,
+        password:input.password,
+        rememberMe:true
+      });
     }
-    const {data} = await neon.auth.signIn.email({
-      email:input.email,
-      password:input.password,
-      rememberMe:true
-    });
-    await finishCloudLogin(data.user);
+    if(!authResult || !authResult.data || !authResult.data.user){
+      throw new Error("认证服务未返回用户信息，请检查 Neon Auth 配置。");
+    }
+    await finishCloudLogin(authResult.data.user);
     $("cloudPassword").value = "";
   }catch(error){
     window.cloudLedgerReady = false;
