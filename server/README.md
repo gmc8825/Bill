@@ -8,15 +8,7 @@ ASP.NET Core 10 API for the Bill ledger. The API uses PostgreSQL and JWT bearer 
 - `FRONTEND_ORIGIN`: exact browser origin, initially `https://gmc8825.github.io`.
 - `JWT_SECRET`: random secret of at least 32 bytes; keep it only in Render environment variables.
 
-The first deployment must apply the EF Core schema. From this directory:
-
-```powershell
-dotnet tool install --global dotnet-ef --version 10.0.0
-dotnet ef migrations add InitialCreate --project Bill.Api
-dotnet ef database update --project Bill.Api
-```
-
-For production, run migrations as a controlled deployment step rather than automatically on every application start.
+The API currently creates the initial empty schema on first startup with EF Core `EnsureCreated`. The database should be empty on first deployment. Before introducing schema changes in later versions, add EF Core migrations and replace this bootstrap approach.
 
 ## Endpoints
 
