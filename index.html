@@ -358,7 +358,7 @@ nav button.on svg{filter:drop-shadow(0 0 5px rgba(85,244,237,.5))}
 .donut-legend{flex:1;min-width:0}.legend-row{display:grid;grid-template-columns:8px minmax(36px,1fr) auto 39px;align-items:center;gap:7px;margin:8px 0;color:#9aacc8;font-size:10px}
 .legend-row i{width:7px;height:7px;border-radius:50%;background:var(--legend);box-shadow:0 0 8px var(--legend)}.legend-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.legend-row b{color:#dce8fa;font-size:10px;font-weight:500}.legend-row small{text-align:right;color:#7287a6;font-size:9px}
 .recent-panel,.rank-panel{min-height:250px}
-.text-action{border:0;background:transparent;color:#7cd9ee;font:11px inherit;cursor:pointer}
+.text-action{border:0;background:transparent;color:#7cd9ee;font-size:11px;font-family:inherit;cursor:pointer}
 .stat-tx{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(132,159,200,.1)}.stat-tx:last-child{border:0}
 .tx-icon{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;font-size:17px;background:rgba(255,160,105,.12);color:#ffb27d}.tx-icon.tx-in{background:rgba(55,218,171,.12);color:#4ce0b6}
 .tx-main{flex:1;min-width:0}.tx-main b{display:block;color:#dce8fa;font-size:11px;font-weight:600}.tx-main small{display:block;margin-top:2px;color:#7084a3;font-size:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -370,6 +370,24 @@ nav button.on svg{filter:drop-shadow(0 0 5px rgba(85,244,237,.5))}
 #page-stat .empty{color:#7187a7;padding:28px 8px}
 @media(max-width:900px){.stat-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.stat-grid{grid-template-columns:1fr}.category-panel{min-height:unset}.donut-area{justify-content:flex-start}}
 @media(max-width:560px){.stat-welcome{align-items:flex-start;flex-direction:column;padding:4px 2px 10px}.stat-welcome h1{font-size:23px}.stat-month-wrap{width:100%;justify-content:space-between}.stat-month-wrap select{flex:1;text-align:right}.stat-kpis{gap:9px}.stat-kpi{padding:13px;min-height:128px}.stat-kpi>strong{font-size:19px}.stat-kpi>small{font-size:9px}.stat-panel{padding:16px 14px}.donut-area{gap:12px}.donut{width:118px}.legend-row{grid-template-columns:7px minmax(28px,1fr) auto 32px;gap:5px}.insight-live{display:none}.stat-insight{align-items:flex-start}}
+
+
+/* Desktop app shell: persistent cyber sidebar */
+@media(min-width:1000px){
+ body{padding:0 30px 40px 238px}
+ header{max-width:none;margin:22px 0 0;padding:22px 28px}
+ main{max-width:none;margin:0;padding:20px 0 36px}
+ nav{position:fixed;left:22px;top:22px;bottom:22px;width:190px;max-width:none;margin:0;padding:15px 10px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:7px;border-radius:18px;background:linear-gradient(180deg,rgba(12,25,45,.98),rgba(8,16,29,.98));border:1px solid rgba(108,150,220,.22);box-shadow:0 18px 50px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.04)}
+ nav:before{content:"CLOUD / LEDGER";display:block;padding:10px 12px 22px;color:#a8bde1;font:700 11px ui-monospace,monospace;letter-spacing:.17em;border-bottom:1px solid rgba(128,157,203,.14);margin-bottom:8px}
+ nav button{flex:0 0 auto;justify-content:flex-start;flex-direction:row;gap:13px;padding:13px 12px;border-radius:10px;text-align:left;font-size:12px;letter-spacing:.04em}
+ nav button.on{color:#b8f7f2;background:linear-gradient(90deg,rgba(75,135,235,.23),rgba(67,202,197,.07));box-shadow:inset 2px 0 #5ee8e0,0 0 18px rgba(70,141,225,.08)}
+ nav button svg{width:18px;height:18px}
+ #page-stat{max-width:none!important}
+}
+@media(min-width:1000px) and (max-width:1250px){
+ body{padding-left:220px;padding-right:22px}
+ nav{left:16px;width:180px}
+}
 
 </style>
 </head>
@@ -732,7 +750,9 @@ function renderStat(){
   const trendMonths=[];const now=new Date(statSelectedMonth+"-01T00:00:00");
   for(let i=11;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);trendMonths.push(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"))}
   let running=Number(db.opening)||0;
+  const firstTrend=trendMonths[0];
   const allSorted=db.records.slice().sort((a,b)=>(a.date||"").localeCompare(b.date||"")||(a.ts||0)-(b.ts||0));
+  allSorted.filter(r=>ymOf(r.date)<firstTrend).forEach(r=>running+=(r.type==="收入"?1:-1)*(Number(r.amount)||0));
   const values=trendMonths.map(m=>{allSorted.filter(r=>ymOf(r.date)===m).forEach(r=>running+=(r.type==="收入"?1:-1)*(Number(r.amount)||0));return running});
   const w=700,h=230,pad=28,min=Math.min(0,...values),max=Math.max(1,...values),range=max-min||1;
   const pts=values.map((v,i)=>[pad+i*(w-pad*2)/Math.max(1,values.length-1),h-pad-(v-min)/range*(h-pad*2)]);
