@@ -1,4 +1,8 @@
 using System.Security.Claims;
+using System.IdentityModel.Tokens.Jwt;
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 using Bill.Api.Data;
 using Bill.Api.Models;
 using Microsoft.AspNetCore.Authentication;
@@ -37,33 +41,28 @@ builder.Services.AddCors(o => o.AddPolicy("frontend", p => p
     .AllowAnyMethod()
     .AllowCredentials()));
 
-builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-    .AddCookie(o =>
+var jwtSecret = Environment.GetEnvironmentVariable("JWT_SECRET") ?? throw new InvalidOperationException("Set JWT_SECRET to a random secret of at least 32 characters.");
+if (Encoding.UTF8.GetByteCount(jwtSecret) < 32) throw new InvalidOperationException("JWT_SECRET must be at least 32 bytes.");
+var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret));
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(o =>
     {
-        o.Cookie.Name = "__Host-BillSession";
-        o.Cookie.HttpOnly = true;
-        o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-        o.Cookie.SameSite = SameSiteMode.None;
-        o.SlidingExpiration = false;
-        o.ExpireTimeSpan = TimeSpan.FromDays(365);
-        o.Events.OnRedirectToLogin = c => { c.Response.StatusCode = 401; return Task.CompletedTask; };
-        o.Events.OnRedirectToAccessDenied = c => { c.Response.StatusCode = 403; return Task.CompletedTask; };
-        o.Events.OnValidatePrincipal = async c =>
+        o.TokenValidationParameters = new TokenValidationParameters
         {
-            var db = c.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
-            var userId = c.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
-            var session = c.Principal?.FindFirstValue("sid");
-            if (!Guid.TryParse(userId, out var id) || string.IsNullOrWhiteSpace(session))
+            ValidateIssuer = false, ValidateAudience = false, ValidateLifetime = true,
+            ValidateIssuerSigningKey = true, IssuerSigningKey = signingKey,
+            ClockSkew = TimeSpan.FromSeconds(20)
+        };
+        o.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
             {
-                c.RejectPrincipal();
-                await c.HttpContext.SignOutAsync();
-                return;
-            }
-            var active = await db.Users.AsNoTracking().AnyAsync(u => u.Id == id && u.ActiveSessionId == session);
-            if (!active)
-            {
-                c.RejectPrincipal();
-                await c.HttpContext.SignOutAsync();
+                var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                var userId = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+                var session = context.Principal?.FindFirstValue("sid");
+                if (!Guid.TryParse(userId, out var id) || string.IsNullOrWhiteSpace(session)
+                    || !await db.Users.AsNoTracking().AnyAsync(u => u.Id == id && u.ActiveSessionId == session))
+                    context.Fail("Session is no longer active.");
             }
         };
     });
@@ -113,16 +112,27 @@ app.MapPost("/api/auth/login", async (LoginRequest request, AppDbContext db, Htt
     user.ActiveSessionId = Guid.NewGuid().ToString("N");
     user.LastLoginAtUtc = DateTime.UtcNow;
     await db.SaveChangesAsync();
-    var claims = new[] { new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()), new Claim(ClaimTypes.Name, user.Username), new Claim("sid", user.ActiveSessionId) };
-    await http.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
-        new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme)),
-        new AuthenticationProperties { IsPersistent = true, AllowRefresh = false, ExpiresUtc = DateTimeOffset.UtcNow.AddDays(365) });
-    return Results.Ok(new { username = user.Username });
+    var claims = new[]
+    {
+        new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
+        new Claim(ClaimTypes.Name, user.Username),
+        new Claim("sid", user.ActiveSessionId),
+        new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N"))
+    };
+    var token = new JwtSecurityToken(
+        claims: claims,
+        notBefore: DateTime.UtcNow,
+        expires: DateTime.UtcNow.AddDays(30),
+        signingCredentials: new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256));
+    return Results.Ok(new { username = user.Username, accessToken = new JwtSecurityTokenHandler().WriteToken(token), expiresAtUtc = token.ValidTo });
 }).AllowAnonymous();
 
 app.MapPost("/api/auth/logout", async (HttpContext http) =>
 {
-    await http.SignOutAsync();
+    var userId = Guid.Parse(http.User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+    var user = await http.RequestServices.GetRequiredService<AppDbContext>().Users.SingleAsync(u => u.Id == userId);
+    user.ActiveSessionId = Guid.NewGuid().ToString("N");
+    await http.RequestServices.GetRequiredService<AppDbContext>().SaveChangesAsync();
     return Results.Ok(new { message = "已退出登录。" });
 }).RequireAuthorization();
 
