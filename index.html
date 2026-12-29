@@ -164,7 +164,7 @@
       <div class="hd-title">记账本</div>
       <div class="hd-sub" id="hdDate">—</div>
     </div>
-    <div class="hd-sub" id="hdSync">本地存储</div>
+    <div class="hd-sub" id="hdSync">未登录 · 本地暂存</div>
   </div>
   <div class="hd-bal">
     <span class="lbl">当前余额</span>
@@ -267,27 +267,16 @@
       </div>
     </div>
 
-    <div class="card p">
-      <h3>云备份（GitHub Gist，不依赖公司账号）</h3>
-      <div class="field">
-        <label>GitHub Token</label>
-        <input type="password" id="inGistToken" placeholder="ghp_... 或 github_pat_...（只需 gist 权限）">
-      </div>
-      <div class="field">
-        <label>Gist ID（第一次留空，上传后自动填入）</label>
-        <input type="text" id="inGistId" placeholder="留空则自动创建">
-      </div>
-      <div class="btn-grid">
-        <button class="ghost" id="btnGistUp">上传备份</button>
-        <button class="ghost" id="btnGistDown">从云端恢复</button>
-      </div>
-      <div class="status" id="gistStatus"></div>
-      <div class="hint">
-        每次上传覆盖同一个 Gist，Gist 自带版本历史，写坏了能翻回去。
-        Token 只存在本机浏览器里，不会传给任何第三方。
-      </div>
+    <div class="card p" id="cloudAccountCard">
+      <h3>云端账户</h3>
+      <div class="field"><label>API 地址（部署 Render 后填写）</label><input id="apiBase" type="url" placeholder="https://你的服务名.onrender.com"></div>
+      <div class="field"><label>用户名</label><input id="cloudUsername" autocomplete="username" placeholder="至少 3 个字符"></div>
+      <div class="field"><label>密码</label><input id="cloudPassword" type="password" autocomplete="current-password" placeholder="至少 8 个字符"></div>
+      <div class="btn-grid"><button class="primary" id="cloudLogin">登录</button><button class="ghost" id="cloudRegister">注册</button></div>
+      <div class="status" id="cloudStatus"></div>
+      <div class="hint">登录后账本保存到云端。首次登录会将当前浏览器账本上传；之后以云端数据为准，多设备保存采用最后一次保存覆盖。</div>
+      <div class="divider"></div><button class="ghost" id="cloudLogout">退出云端账户</button>
     </div>
-
     <div class="card">
       <h3>数据</h3>
       <div class="hint" id="dataInfo"></div>
@@ -1008,6 +997,66 @@ document.addEventListener("visibilitychange", ()=>{
     pullFromGist(true);
   }
 })();
+
+/* ---------- CloudLedger 云端账户与同步 ---------- */
+const API_CFG_KEY = "cloudledger_api_base_v1";
+let cloudToken = sessionStorage.getItem("cloudledger_token") || "";
+let cloudUser = sessionStorage.getItem("cloudledger_user") || "";
+let cloudReady = false;
+function apiBase(){ return (localStorage.getItem(API_CFG_KEY) || $("apiBase")?.value || "").trim().replace(/\\/$/,""); }
+function cloudStatus(type,msg){ const el=$("cloudStatus"); if(el) setStatus(el,type,msg); }
+async function apiCall(path, options={}){
+  const base=apiBase();
+  if(!base) throw new Error("请先填写 Render API 地址");
+  const headers={"Content-Type":"application/json",...(options.headers||{})};
+  if(cloudToken) headers.Authorization="Bearer "+cloudToken;
+  const res=await fetch(base+path,{...options,headers});
+  if(!res.ok){ let msg="HTTP "+res.status; try{const j=await res.json();msg=j.error||msg;}catch{} throw new Error(msg); }
+  return res.status===204?null:res.json();
+}
+async function cloudAuth(mode){
+  const username=$("cloudUsername").value.trim(), password=$("cloudPassword").value;
+  if(username.length<3||password.length<8){cloudStatus("err","用户名至少 3 位，密码至少 8 位。");return;}
+  localStorage.setItem(API_CFG_KEY,apiBase());
+  cloudStatus("info",mode==="login"?"登录中…":"注册中…");
+  try{
+    const result=await apiCall("/api/auth/"+mode,{method:"POST",body:JSON.stringify({username,password})});
+    cloudToken=result.token; cloudUser=result.username;
+    sessionStorage.setItem("cloudledger_token",cloudToken);sessionStorage.setItem("cloudledger_user",cloudUser);
+    const remote=await apiCall("/api/ledger");
+    if(remote.updatedAt && remote.updatedAt!=="0001-01-01T00:00:00+00:00"){
+      db={ver:1,opening:Number(remote.openingBalance)||0,records:Array.isArray(remote.records)?remote.records:[]};
+    }else{
+      await apiCall("/api/ledger",{method:"PUT",body:JSON.stringify({openingBalance:Number(db.opening)||0,records:db.records})});
+    }
+    cloudReady=true;saveDB();renderAll();cloudStatus("ok","已登录："+cloudUser+" · 云端同步正常");$("hdSync").textContent="云端已同步";
+  }catch(err){cloudStatus("err","操作失败："+err.message);}
+}
+$("cloudLogin").addEventListener("click",()=>cloudAuth("login"));
+$("cloudRegister").addEventListener("click",()=>cloudAuth("register"));
+$("cloudLogout").addEventListener("click",()=>{
+  cloudToken="";cloudUser="";cloudReady=false;
+  sessionStorage.removeItem("cloudledger_token");sessionStorage.removeItem("cloudledger_user");
+  $("hdSync").textContent="未登录 · 本地暂存";cloudStatus("info","已退出登录。");
+});
+if($("apiBase")) $("apiBase").value=localStorage.getItem(API_CFG_KEY)||"";
+if(cloudToken){
+  apiCall("/api/ledger").then(remote=>{
+    db={ver:1,opening:Number(remote.openingBalance)||0,records:Array.isArray(remote.records)?remote.records:[]};
+    cloudReady=true;renderAll();$("hdSync").textContent="云端已同步";cloudStatus("ok","已恢复云端账户："+cloudUser);
+  }).catch(err=>{cloudReady=false;$("hdSync").textContent="同步异常";cloudStatus("err","云端恢复失败："+err.message);});
+}
+function schedulePush(){
+  if(!cloudToken||!cloudReady)return;
+  clearTimeout(pushTimer);
+  pushTimer=setTimeout(async()=>{
+    try{
+      await apiCall("/api/ledger",{method:"PUT",body:JSON.stringify({openingBalance:Number(db.opening)||0,records:db.records})});
+      $("hdSync").textContent="云端已同步";
+    }catch(err){$("hdSync").textContent="同步失败";cloudStatus("err","自动同步失败："+err.message);}
+  },900);
+}
+
 </script>
 </body>
 </html>
