@@ -46,7 +46,7 @@ app.UseAuthorization();
 await using (var scope = app.Services.CreateAsyncScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<LedgerDbContext>();
-    await db.Database.MigrateAsync();
+    await db.Database.EnsureCreatedAsync();
 }
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "CloudLedger API" }));
