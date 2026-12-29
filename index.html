@@ -214,6 +214,114 @@ nav button svg{width:19px;height:19px}
  .kpi .v{font-size:20px}
 }
 
+
+/* ===== Cyberpunk SaaS dashboard layer ===== */
+:root{
+ --neon-cyan:#55f4ed;--neon-blue:#6c8cff;--neon-violet:#b58cff;
+ --panel:rgba(12,22,39,.88);--muted:#8194b2;
+}
+html,body{
+ background-color:#060a13;
+ background-image:
+  linear-gradient(rgba(76,116,174,.035) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(76,116,174,.035) 1px,transparent 1px),
+  radial-gradient(ellipse at 15% 0%,rgba(45,103,194,.22),transparent 36%),
+  radial-gradient(ellipse at 90% 18%,rgba(114,53,176,.15),transparent 32%),
+  radial-gradient(ellipse at 55% 100%,rgba(25,172,167,.08),transparent 40%),
+  #060a13;
+ background-size:34px 34px,34px 34px,auto,auto,auto,auto;
+}
+body{color:#eaf2ff;letter-spacing:.01em}
+header{
+ position:relative;isolation:isolate;overflow:hidden;
+ background:linear-gradient(112deg,rgba(13,28,54,.98),rgba(14,23,47,.96) 58%,rgba(34,21,62,.96));
+ border:1px solid rgba(103,151,255,.27);
+ box-shadow:0 20px 70px rgba(0,0,0,.38),0 0 36px rgba(73,116,255,.09),inset 0 1px rgba(255,255,255,.05);
+}
+header:before{content:"";position:absolute;z-index:-1;right:-90px;top:-170px;width:440px;height:440px;border:1px solid rgba(85,244,237,.18);border-radius:50%;box-shadow:0 0 0 28px rgba(85,244,237,.025),0 0 0 58px rgba(108,140,255,.025),0 0 90px rgba(85,244,237,.10)}
+header:after{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--neon-cyan),var(--neon-blue),var(--neon-violet));box-shadow:0 0 18px rgba(85,244,237,.75)}
+.hd-title{font-size:23px;letter-spacing:.08em;text-shadow:0 0 22px rgba(126,160,255,.32)}
+.hd-title:before{content:"▰";font-size:17px;color:var(--neon-cyan);text-shadow:0 0 12px var(--neon-cyan)}
+.hd-sub{letter-spacing:.08em}
+#hdSync{padding:6px 10px;border:1px solid rgba(85,244,237,.2);border-radius:20px;background:rgba(40,180,177,.08);color:#8ef8ed}
+.hd-bal .num{color:#f2f7ff;text-shadow:0 0 28px rgba(108,140,255,.26)}
+.hd-mini b{color:var(--neon-cyan)}
+main{padding-top:20px}
+.dash-welcome{
+ display:flex;align-items:center;justify-content:space-between;gap:24px;
+ position:relative;overflow:hidden;margin:0 0 20px;padding:23px 26px;
+ border:1px solid rgba(108,140,255,.22);border-radius:18px;
+ background:linear-gradient(105deg,rgba(15,29,52,.88),rgba(16,23,43,.82) 65%,rgba(37,25,61,.76));
+ box-shadow:inset 0 1px rgba(255,255,255,.045),0 12px 34px rgba(0,0,0,.16)
+}
+.dash-welcome:after{content:"";position:absolute;right:19%;top:-80px;width:210px;height:210px;border:1px solid rgba(85,244,237,.13);transform:rotate(45deg);box-shadow:0 0 0 18px rgba(85,244,237,.018),0 0 40px rgba(85,244,237,.06);pointer-events:none}
+.dash-eyebrow{font:700 10px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.19em;color:#8ba7d7}
+.live-dot{display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:var(--neon-cyan);box-shadow:0 0 10px var(--neon-cyan)}
+.dash-welcome h1{margin:8px 0 1px;font-size:26px;letter-spacing:.04em;color:#f1f5ff}
+.neon-mark{color:var(--neon-cyan);text-shadow:0 0 15px rgba(85,244,237,.75)}
+.dash-welcome p{margin:0;color:#91a2bf;font-size:13px}
+.dash-welcome-meta{position:relative;z-index:1;min-width:150px;padding:10px 14px;border-left:1px solid rgba(85,244,237,.3)}
+.meta-label,.dash-welcome-meta small{display:block;font:10px ui-monospace,monospace;letter-spacing:.16em;color:#7187aa}
+.dash-welcome-meta strong{display:block;margin:4px 0;color:#dce8ff;font:700 13px ui-monospace,monospace;letter-spacing:.1em}
+.dash-welcome-meta strong i{color:var(--neon-cyan);font-style:normal}
+.card,.list,.kpi{
+ background:linear-gradient(145deg,rgba(15,26,44,.97),rgba(9,17,31,.97));
+ border-color:rgba(117,151,205,.17);
+ box-shadow:0 14px 36px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.035);
+}
+.card{position:relative;overflow:hidden}
+.card:after{content:"";position:absolute;top:0;right:18px;width:42px;height:1px;background:var(--neon-cyan);opacity:.65;box-shadow:0 0 12px var(--neon-cyan)}
+.card h3{letter-spacing:.04em;color:#e2ecff}
+.card h3:before{box-shadow:0 0 12px rgba(108,140,255,.45)}
+.kpi{position:relative;overflow:hidden}
+.kpi:after{content:"";position:absolute;right:-18px;bottom:-36px;width:100px;height:100px;border:1px solid rgba(108,140,255,.12);border-radius:50%;box-shadow:0 0 0 12px rgba(108,140,255,.025)}
+.kpi.o{border-top:2px solid rgba(255,173,102,.65)}.kpi.g{border-top:2px solid rgba(53,214,160,.65)}
+.kpi.b{border-top:2px solid rgba(108,140,255,.75)}
+input,select,textarea{background:rgba(5,13,25,.88);border-color:rgba(121,153,207,.22);color:#eff5ff}
+input::placeholder{color:#596d8c}
+button.primary{background:linear-gradient(110deg,#426df2,#7259d9 70%,#8a5bce);border:1px solid rgba(151,177,255,.28);box-shadow:0 8px 26px rgba(76,104,235,.24),inset 0 1px rgba(255,255,255,.18)}
+button.primary:hover{filter:brightness(1.12);box-shadow:0 0 26px rgba(108,140,255,.28)}
+button.ghost{background:rgba(20,34,56,.85);border-color:rgba(116,150,207,.24)}
+.seg button.on{background:linear-gradient(120deg,rgba(69,100,205,.45),rgba(93,73,166,.45));box-shadow:inset 0 0 0 1px rgba(127,157,255,.25),0 0 16px rgba(91,120,239,.12)}
+.seg button.on.out{background:rgba(190,107,58,.2);box-shadow:inset 0 0 0 1px rgba(255,173,102,.22)}
+.chip.on{background:linear-gradient(110deg,#416df0,#7959d7);box-shadow:0 0 18px rgba(108,140,255,.22)}
+.bar-fill{box-shadow:0 0 12px rgba(85,244,237,.25)}
+nav{background:rgba(8,15,28,.94);border-color:rgba(112,149,209,.2);box-shadow:0 12px 36px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.04)}
+nav button.on{color:#a8fff6;background:linear-gradient(135deg,rgba(48,188,190,.12),rgba(99,105,229,.14));box-shadow:inset 0 0 0 1px rgba(85,244,237,.14)}
+nav button.on svg{filter:drop-shadow(0 0 5px rgba(85,244,237,.5))}
+#cloudAccountCard{background:linear-gradient(145deg,rgba(23,31,61,.98),rgba(12,20,37,.98));border-color:rgba(166,139,250,.25)}
+.status.ok{border:1px solid rgba(53,214,160,.2)}
+.status.err{border:1px solid rgba(255,107,122,.2)}
+#toast{backdrop-filter:blur(16px)}
+@media(min-width:900px){
+ body{padding:0 34px 44px 246px}
+ header{max-width:none;margin:24px 0 0;padding:25px 32px}
+ main{max-width:none;margin:0;padding:22px 0 42px}
+ nav{
+  position:fixed;left:22px;top:24px;bottom:24px;width:194px;max-width:none;
+  margin:0;padding:14px 10px;display:flex;flex-direction:column;justify-content:flex-start;gap:8px;
+  border-radius:18px;background:linear-gradient(180deg,rgba(13,24,43,.97),rgba(8,15,28,.97));
+ }
+ nav:before{content:"◈  CLOUDLEDGER";display:block;padding:12px 10px 22px;color:#dce8ff;font:800 13px ui-monospace,monospace;letter-spacing:.1em;border-bottom:1px solid rgba(117,151,205,.15);margin-bottom:8px}
+ nav button{flex:none;flex-direction:row;justify-content:flex-start;gap:13px;padding:13px 12px;text-align:left;font-size:13px}
+ nav button.on{border-left:2px solid var(--neon-cyan)}
+ #page-add.active{max-width:920px;margin:0}
+ #page-list.active,#page-stat.active,#page-set.active{max-width:1120px;margin:0}
+ #page-add .card{max-width:760px}
+ #page-stat .card{max-width:100%}
+}
+@media(max-width:759px){
+ .dash-welcome{padding:18px 17px;min-height:126px}
+ .dash-welcome h1{font-size:22px}
+ .dash-welcome-meta{min-width:112px;padding-left:10px}
+ .dash-welcome-meta strong{font-size:11px}
+ .dash-eyebrow{font-size:9px;letter-spacing:.12em}
+}
+@media(prefers-reduced-motion:no-preference){
+ .card,.kpi,.dash-welcome{transition:border-color .2s ease,transform .2s ease,box-shadow .2s ease}
+ .card:hover,.kpi:hover{border-color:rgba(85,244,237,.27);box-shadow:0 16px 42px rgba(0,0,0,.27),0 0 22px rgba(85,244,237,.045)}
+}
+
 </style>
 </head>
 <body>
