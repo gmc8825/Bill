@@ -179,9 +179,9 @@ const INCOME_CATS = ["工资","报销","红包","理财收益","其他收入"];
 const API_BASE = "https://YOUR-RENDER-SERVICE.onrender.com";
 let db={ver:1,opening:0,records:[]},syncState="未登录",authMode="login",signedIn=false,sessionTimer=null;
 let pendingWrites=[];
-try{const cached=JSON.parse(localStorage.getItem("bill_pending_cache")||"{}");pendingWrites=Array.isArray(cached.pendingWrites)?cached.pendingWrites:[];}catch{}
+try{const cached=JSON.parse(localStorage.getItem("bill_pending_cache")||"{}");pendingWrites=Array.isArray(cached.pendingWrites)?cached.pendingWrites:[];if(cached.db&&Array.isArray(cached.db.records))db=cached.db;}catch{}
 const getToken=()=>localStorage.getItem("bill_access_token")||"";
-function saveDB(){try{localStorage.setItem("bill_pending_cache",JSON.stringify({pendingWrites}));}catch(e){}}
+function saveDB(){try{localStorage.setItem("bill_pending_cache",JSON.stringify({db,pendingWrites}));}catch(e){}}
 function setSyncState(label){syncState=label;const el=$("hdSync");if(el)el.textContent=label;}
 async function api(path,options={}){const token=getToken();const response=await fetch(API_BASE+path,{...options,credentials:"omit",headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{}),...(options.headers||{})}});if(response.status===401)throw Object.assign(new Error("登录状态已失效，请重新登录。"),{status:401});if(!response.ok){let msg="请求失败（HTTP "+response.status+"）";try{const j=await response.json();msg=j.error||msg;}catch{}throw new Error(msg);}if(response.status===204)return null;return response.json();}
 async function loadCloud(){setSyncState("正在同步");const d=await api("/api/ledger");db={ver:1,opening:Number(d.openingBalance)||0,records:(d.records||[]).map(r=>({id:r.id,date:r.date,type:r.type,c1:r.category,c2:r.subcategory,amount:Number(r.amount),note:r.note||"",ts:new Date(r.createdAtUtc).getTime()||Date.now()}))};saveDB();renderAll();setSyncState("已同步");}
@@ -244,7 +244,7 @@ $("btnSave").addEventListener("click",async ()=>{
  const body={id:rec.id,type:rec.type,amount:rec.amount,date:rec.date,category:rec.c1,subcategory:rec.c2,note:rec.note};
  $("btnSave").disabled=true;setSyncState("正在同步");
  try{const saved=await api("/api/ledger",{method:"POST",body:JSON.stringify(body)});rec.id=saved.id;rec.ts=new Date(saved.createdAtUtc).getTime()||Date.now();db.records.push(rec);$("inAmount").value="";$("inNote").value="";renderAll();setSyncState("已同步");toast((rec.type==="收入"?"已记收入 ":"已记支出 ")+money(rec.amount)+" · 云端已保存");}
- catch(e){pendingWrites.push({path:"/api/ledger",method:"POST",body});saveDB();setSyncState("同步失败 · 本地暂存");toast("云端保存失败，已暂存待重试："+e.message);}
+ catch(e){db.records.push(rec);pendingWrites.push({path:"/api/ledger",method:"POST",body});saveDB();renderAll();setSyncState("同步失败 · 本地暂存");toast("云端保存失败，已暂存待重试："+e.message);}
  finally{$("btnSave").disabled=false;}
 });
 
@@ -285,7 +285,7 @@ function renderList(){
     </div>`;
   }).join("");
 }
-$("listBox").addEventListener("click",async e=>{const b=e.target.closest("[data-del]");if(!b)return;const id=b.dataset.del;if(!confirm("删除这条记录？"))return;try{await api("/api/ledger/"+id,{method:"DELETE"});db.records=db.records.filter(r=>r.id!==id);renderAll();setSyncState("已同步");toast("已删除并同步");}catch(err){toast("删除失败："+err.message);setSyncState("同步失败");}});
+$("listBox").addEventListener("click",async e=>{const b=e.target.closest("[data-del]");if(!b)return;const id=b.dataset.del;if(!confirm("删除这条记录？"))return;try{await api("/api/ledger/"+id,{method:"DELETE"});db.records=db.records.filter(r=>r.id!==id);renderAll();setSyncState("已同步");toast("已删除并同步");}catch(err){pendingWrites.push({path:"/api/ledger/"+id,method:"DELETE"});db.records=db.records.filter(r=>r.id!==id);saveDB();renderAll();toast("删除暂存本地，等待联网同步");setSyncState("同步失败 · 本地暂存");}});
 function esc(s){
   return String(s||"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
@@ -322,7 +322,7 @@ function rankHTML(rs, type, keyFn){
 
 /* ---------- 设置 ---------- */
 function renderSettings(){ $("inOpening").value=Number(db.opening)||0;const total=db.records.reduce((a,r)=>a+(Number(r.amount)||0),0);$("dataInfo").innerHTML=`共 <b>${db.records.length}</b> 条记录，合计金额 ${money(total)}；<br>数据保存在云端账号中，可在其他设备登录继续使用。`; }
-$("btnSaveOpening").addEventListener("click",async ()=>{const v=parseFloat($("inOpening").value),openingBalance=isNaN(v)?0:Math.round(v*100)/100;setSyncState("正在同步");try{await api("/api/settings",{method:"PUT",body:JSON.stringify({openingBalance})});db.opening=openingBalance;renderAll();setSyncState("已同步");toast("期初余额已保存并同步");}catch(e){$("inOpening").value=db.opening;setSyncState("同步失败");toast("保存失败："+e.message);}});
+$("btnSaveOpening").addEventListener("click",async ()=>{const v=parseFloat($("inOpening").value),openingBalance=isNaN(v)?0:Math.round(v*100)/100;setSyncState("正在同步");try{await api("/api/settings",{method:"PUT",body:JSON.stringify({openingBalance})});db.opening=openingBalance;renderAll();setSyncState("已同步");toast("期初余额已保存并同步");}catch(e){db.opening=openingBalance;pendingWrites.push({path:"/api/settings",method:"PUT",body:{openingBalance}});saveDB();renderAll();setSyncState("同步失败 · 本地暂存");toast("期初余额已暂存，等待联网同步");}});
 
 /* =========================================================
    导出 Excel（纯前端生成 xlsx：公式 + 配色 + 冻结 + 汇总）
@@ -665,10 +665,10 @@ function showAuthError(m){$("authError").textContent=m||"";}
 $("authToggle").addEventListener("click",()=>{authMode=authMode==="login"?"register":"login";$("authSubmit").textContent=authMode==="login"?"登录":"注册账号";$("authModeText").textContent=authMode==="login"?"还没有账号？":"已有账号？";$("authToggle").textContent=authMode==="login"?"立即注册":"返回登录";$("authPassword").autocomplete=authMode==="login"?"current-password":"new-password";showAuthError("");});
 $("authSubmit").addEventListener("click",async ()=>{const username=$("authUsername").value.trim(),password=$("authPassword").value;if(!username||!password){showAuthError("用户名和密码不能为空。");return;}$("authSubmit").disabled=true;showAuthError("正在连接服务器…");try{if(authMode==="register"){await api("/api/auth/register",{method:"POST",body:JSON.stringify({username,password})});authMode="login";$("authSubmit").textContent="登录";$("authModeText").textContent="还没有账号？";$("authToggle").textContent="立即注册";showAuthError("注册成功，请登录。");}else{const result=await api("/api/auth/login",{method:"POST",body:JSON.stringify({username,password})});localStorage.setItem("bill_access_token",result.accessToken);await enterApp();}}catch(e){showAuthError(e.message);}finally{$("authSubmit").disabled=false;}});
 async function enterApp(){await loadCloud();signedIn=true;$("authGate").classList.add("hidden");startSessionCheck();retryPending();}
-function startSessionCheck(){clearInterval(sessionTimer);sessionTimer=setInterval(async()=>{if(!signedIn)return;try{await api("/api/auth/me");}catch(e){signedIn=false;clearInterval(sessionTimer);$("sessionNotice").classList.add("show");}},15000);}
+function startSessionCheck(){clearInterval(sessionTimer);sessionTimer=setInterval(async()=>{if(!signedIn)return;try{await api("/api/auth/me");if(pendingWrites.length)await retryPending();}catch(e){signedIn=false;clearInterval(sessionTimer);$("sessionNotice").classList.add("show");}},15000);}
 async function logout(){clearInterval(sessionTimer);signedIn=false;try{await api("/api/auth/logout",{method:"POST"});}catch{}localStorage.removeItem("bill_access_token");$("sessionNotice").classList.remove("show");$("authGate").classList.remove("hidden");$("authPassword").value="";showAuthError("已退出登录。");}
 let retryTimer=null;
-async function retryPending(){if(!signedIn||!pendingWrites.length)return;setSyncState("正在重试暂存数据");const remaining=[];for(const item of pendingWrites){try{await api(item.path,{method:item.method,body:item.body?JSON.stringify(item.body):undefined});}catch{remaining.push(item);}}pendingWrites=remaining;saveDB();setSyncState(remaining.length?"同步失败 · 待重试":"已同步");}
+async function retryPending(){if(!signedIn||!pendingWrites.length)return;setSyncState("正在重试暂存数据");const remaining=[];for(const item of pendingWrites){try{await api(item.path,{method:item.method,body:item.body?JSON.stringify(item.body):undefined});}catch{remaining.push(item);}}pendingWrites=remaining;saveDB();if(!remaining.length){try{await loadCloud();}catch{setSyncState("同步失败 · 待重试");}}else setSyncState("同步失败 · 待重试");}
 window.addEventListener("online",retryPending);
 
 $("sessionLogout").addEventListener("click",logout);
