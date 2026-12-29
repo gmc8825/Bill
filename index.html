@@ -177,11 +177,12 @@ const CATS = {
 const INCOME_CATS = ["工资","报销","红包","理财收益","其他收入"];
 
 const API_BASE = "https://YOUR-RENDER-SERVICE.onrender.com";
-let db={ver:1,opening:0,records:[]},syncState="未登录",authMode="login",signedIn=false,sessionTimer=null;
+let db={ver:1,opening:0,records:[]},syncState="未登录",authMode="login",signedIn=false,sessionTimer=null,currentUsername="";
 let pendingWrites=[];
-try{const cached=JSON.parse(localStorage.getItem("bill_pending_cache")||"{}");pendingWrites=Array.isArray(cached.pendingWrites)?cached.pendingWrites:[];if(cached.db&&Array.isArray(cached.db.records))db=cached.db;}catch{}
 const getToken=()=>localStorage.getItem("bill_access_token")||"";
-function saveDB(){try{localStorage.setItem("bill_pending_cache",JSON.stringify({db,pendingWrites}));}catch(e){}}
+function pendingKey(){return "bill_pending_"+currentUsername.toLowerCase();}
+function loadPendingFor(username){currentUsername=username||"";pendingWrites=[];if(!currentUsername)return;try{const cached=JSON.parse(localStorage.getItem(pendingKey())||"{}");pendingWrites=Array.isArray(cached.pendingWrites)?cached.pendingWrites:[];if(cached.db&&Array.isArray(cached.db.records))db=cached.db;}catch{}}
+function saveDB(){if(!currentUsername)return;try{localStorage.setItem(pendingKey(),JSON.stringify({db,pendingWrites}));}catch(e){}}
 function setSyncState(label){syncState=label;const el=$("hdSync");if(el)el.textContent=label;}
 async function api(path,options={}){const token=getToken();const response=await fetch(API_BASE+path,{...options,credentials:"omit",headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{}),...(options.headers||{})}});if(response.status===401)throw Object.assign(new Error("登录状态已失效，请重新登录。"),{status:401});if(!response.ok){let msg="请求失败（HTTP "+response.status+"）";try{const j=await response.json();msg=j.error||msg;}catch{}throw new Error(msg);}if(response.status===204)return null;return response.json();}
 async function loadCloud(){setSyncState("正在同步");const d=await api("/api/ledger");db={ver:1,opening:Number(d.openingBalance)||0,records:(d.records||[]).map(r=>({id:r.id,date:r.date,type:r.type,c1:r.category,c2:r.subcategory,amount:Number(r.amount),note:r.note||"",ts:new Date(r.createdAtUtc).getTime()||Date.now()}))};saveDB();renderAll();setSyncState("已同步");}
@@ -663,7 +664,7 @@ function fillDays(){
 /* ---------- 账号与会话 ---------- */
 function showAuthError(m){$("authError").textContent=m||"";}
 $("authToggle").addEventListener("click",()=>{authMode=authMode==="login"?"register":"login";$("authSubmit").textContent=authMode==="login"?"登录":"注册账号";$("authModeText").textContent=authMode==="login"?"还没有账号？":"已有账号？";$("authToggle").textContent=authMode==="login"?"立即注册":"返回登录";$("authPassword").autocomplete=authMode==="login"?"current-password":"new-password";showAuthError("");});
-$("authSubmit").addEventListener("click",async ()=>{const username=$("authUsername").value.trim(),password=$("authPassword").value;if(!username||!password){showAuthError("用户名和密码不能为空。");return;}$("authSubmit").disabled=true;showAuthError("正在连接服务器…");try{if(authMode==="register"){await api("/api/auth/register",{method:"POST",body:JSON.stringify({username,password})});authMode="login";$("authSubmit").textContent="登录";$("authModeText").textContent="还没有账号？";$("authToggle").textContent="立即注册";showAuthError("注册成功，请登录。");}else{const result=await api("/api/auth/login",{method:"POST",body:JSON.stringify({username,password})});localStorage.setItem("bill_access_token",result.accessToken);await enterApp();}}catch(e){showAuthError(e.message);}finally{$("authSubmit").disabled=false;}});
+$("authSubmit").addEventListener("click",async ()=>{const username=$("authUsername").value.trim(),password=$("authPassword").value;if(!username||!password){showAuthError("用户名和密码不能为空。");return;}$("authSubmit").disabled=true;showAuthError("正在连接服务器…");try{if(authMode==="register"){await api("/api/auth/register",{method:"POST",body:JSON.stringify({username,password})});authMode="login";$("authSubmit").textContent="登录";$("authModeText").textContent="还没有账号？";$("authToggle").textContent="立即注册";showAuthError("注册成功，请登录。");}else{const result=await api("/api/auth/login",{method:"POST",body:JSON.stringify({username,password})});loadPendingFor(result.username);localStorage.setItem("bill_access_token",result.accessToken);await enterApp();}}catch(e){showAuthError(e.message);}finally{$("authSubmit").disabled=false;}});
 async function enterApp(){await loadCloud();signedIn=true;$("authGate").classList.add("hidden");startSessionCheck();retryPending();}
 function startSessionCheck(){clearInterval(sessionTimer);sessionTimer=setInterval(async()=>{if(!signedIn)return;try{await api("/api/auth/me");if(pendingWrites.length)await retryPending();}catch(e){signedIn=false;clearInterval(sessionTimer);$("sessionNotice").classList.add("show");}},15000);}
 async function logout(){clearInterval(sessionTimer);signedIn=false;try{await api("/api/auth/logout",{method:"POST"});}catch{}localStorage.removeItem("bill_access_token");$("sessionNotice").classList.remove("show");$("authGate").classList.remove("hidden");$("authPassword").value="";showAuthError("已退出登录。");}
@@ -689,7 +690,7 @@ document.querySelector("nav").addEventListener("click", e=>{
 });
 
 /* ---------- 启动 ---------- */
-(async function init(){fillDateSelects();$("inMonth").addEventListener("change",fillDays);fillC1();renderAll();try{if(!getToken())throw new Error("未登录");await api("/api/auth/me");await enterApp();}catch(e){localStorage.removeItem("bill_access_token");$("authGate").classList.remove("hidden");setSyncState("未登录");}})();
+(async function init(){fillDateSelects();$("inMonth").addEventListener("change",fillDays);fillC1();renderAll();try{if(!getToken())throw new Error("未登录");const me=await api("/api/auth/me");loadPendingFor(me.username);await enterApp();}catch(e){localStorage.removeItem("bill_access_token");$("authGate").classList.remove("hidden");setSyncState("未登录");}})();
 </script>
 </body>
 </html>
