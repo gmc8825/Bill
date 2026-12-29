@@ -90,8 +90,8 @@ app.MapPost("/api/auth/register", async (RegisterRequest request, AppDbContext d
     var password = request.Password ?? "";
     if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
         return Results.BadRequest(new { error = "用户名和密码不能为空。" });
-    if (username.Length > 100 || password.Length > 200)
-        return Results.BadRequest(new { error = "用户名或密码长度超出限制。" });
+    if (username.Length > 100 || Encoding.UTF8.GetByteCount(password) > 72)
+        return Results.BadRequest(new { error = "用户名最多 100 个字符，密码 UTF-8 长度不能超过 72 字节。" });
 
     var normalized = username.ToUpperInvariant();
     if (await db.Users.AnyAsync(u => u.NormalizedUsername == normalized))
