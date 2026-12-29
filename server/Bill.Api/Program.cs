@@ -152,9 +152,13 @@ app.MapPost("/api/ledger", async (EntryRequest request, ClaimsPrincipal principa
     if (request.Type is not ("收入" or "支出") || request.Amount <= 0 || request.Amount > 9999999999999999m)
         return Results.BadRequest(new { error = "账单类型或金额无效。" });
     var userId = Guid.Parse(principal.FindFirstValue(ClaimTypes.NameIdentifier)!);
+    var entryId = request.Id ?? Guid.NewGuid();
+    var existing = await db.LedgerEntries.AsNoTracking().SingleOrDefaultAsync(e => e.Id == entryId && e.UserId == userId);
+    if (existing is not null)
+        return Results.Ok(new EntryResponse(existing.Id, existing.Type, existing.Amount, existing.Date, existing.Category, existing.Subcategory, existing.Note, existing.CreatedAtUtc, existing.UpdatedAtUtc));
     var entry = new LedgerEntry
     {
-        UserId = userId, Type = request.Type, Amount = decimal.Round(request.Amount, 2),
+        Id = entryId, UserId = userId, Type = request.Type, Amount = decimal.Round(request.Amount, 2),
         Date = request.Date, Category = request.Category?.Trim() ?? "", Subcategory = request.Subcategory?.Trim() ?? "",
         Note = request.Note?.Trim() ?? ""
     };
