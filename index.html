@@ -33,7 +33,7 @@ nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;background:#0
       <div class="hd-title">记账本</div>
       <div class="hd-sub" id="hdDate">—</div>
     </div>
-    <div class="hd-sub" id="hdSync">本地存储</div>
+    <div class="hd-sub"><span id="hdSync">未登录</span> <button id="btnLogout" type="button" style="border:1px solid #31516c;background:#10263a;color:#a9d7ef;border-radius:7px;padding:4px 8px;font-size:11px;margin-left:6px">退出</button></div>
   </div>
   <div class="hd-bal">
     <span class="lbl">当前余额</span>
@@ -670,9 +670,11 @@ function startSessionCheck(){clearInterval(sessionTimer);sessionTimer=setInterva
 async function logout(){clearInterval(sessionTimer);signedIn=false;try{await api("/api/auth/logout",{method:"POST"});}catch{}localStorage.removeItem("bill_access_token");$("sessionNotice").classList.remove("show");$("authGate").classList.remove("hidden");$("authPassword").value="";showAuthError("已退出登录。");}
 let retryTimer=null;
 async function retryPending(){if(!signedIn||!pendingWrites.length)return;setSyncState("正在重试暂存数据");const remaining=[];for(const item of pendingWrites){try{await api(item.path,{method:item.method,body:item.body?JSON.stringify(item.body):undefined});}catch{remaining.push(item);}}pendingWrites=remaining;saveDB();if(!remaining.length){try{await loadCloud();}catch{setSyncState("同步失败 · 待重试");}}else setSyncState("同步失败 · 待重试");}
-window.addEventListener("online",retryPending);
+window.addEventListener("offline",()=>setSyncState("网络断开 · 本地暂存"));
+window.addEventListener("online",()=>{setSyncState("网络恢复 · 正在同步");retryPending();});
 
 $("sessionLogout").addEventListener("click",logout);
+$("btnLogout").addEventListener("click",()=>{if(confirm("确定退出当前账号？"))logout();});
 /* ---------- 清空 ---------- */
 $("btnClear").addEventListener("click",async ()=>{if(!confirm("确定清空当前账号的全部记录？（期初余额保留）"))return;if(!confirm("再确认一次：清空后无法恢复。"))return;try{for(const r of [...db.records])await api("/api/ledger/"+r.id,{method:"DELETE"});db.records=[];renderAll();setSyncState("已同步");toast("已清空并同步");}catch(e){setSyncState("同步失败");toast("清空中断："+e.message);}});
 
