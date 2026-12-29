@@ -77,7 +77,7 @@ using (var scope = app.Services.CreateScope())
     var database = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await database.Database.EnsureCreatedAsync();
 }
-app.UseHttpsRedirection();
+// Render terminates public HTTPS at its edge proxy; the container listens on the internal HTTP port.
 app.UseCors("frontend");
 app.UseAuthentication();
 app.UseAuthorization();
