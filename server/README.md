@@ -1,11 +1,12 @@
 # Bill API
 
-ASP.NET Core 10 API for the Bill ledger. The API uses PostgreSQL and persistent HttpOnly cookies.
+ASP.NET Core 10 API for the Bill ledger. The API uses PostgreSQL and JWT bearer sessions. The browser keeps a 30-day token locally so GitHub Pages-to-Render requests do not depend on third-party cookies.
 
 ## Environment
 
 - `DATABASE_URL`: PostgreSQL connection string (or Render-style `postgresql://user:password@host:port/database` URL).
 - `FRONTEND_ORIGIN`: exact browser origin, initially `https://gmc8825.github.io`.
+- `JWT_SECRET`: random secret of at least 32 bytes; keep it only in Render environment variables.
 
 The first deployment must apply the EF Core schema. From this directory:
 
