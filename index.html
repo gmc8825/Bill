@@ -269,12 +269,12 @@
 
     <div class="card p" id="cloudAccountCard">
       <h3>云端账户</h3>
-      <div class="field"><label>API 地址（部署 Render 后填写）</label><input id="apiBase" type="url" placeholder="https://你的服务名.onrender.com"></div>
-      <div class="field"><label>用户名</label><input id="cloudUsername" autocomplete="username" placeholder="至少 3 个字符"></div>
-      <div class="field"><label>密码</label><input id="cloudPassword" type="password" autocomplete="current-password" placeholder="至少 8 个字符"></div>
+      
+      <div class="field"><label>用户名</label><input id="cloudUsername" autocomplete="username" placeholder="3-24 位字母、数字或下划线"></div>
+      <div class="field"><label>密码</label><input id="cloudPassword" type="password" autocomplete="current-password" placeholder="至少 8 位"></div>
       <div class="btn-grid"><button class="primary" id="cloudLogin">登录</button><button class="ghost" id="cloudRegister">注册</button></div>
       <div class="status" id="cloudStatus"></div>
-      <div class="hint">登录后账本保存到云端。首次登录会将当前浏览器账本上传；之后以云端数据为准，多设备保存采用最后一次保存覆盖。</div>
+      <div class="hint">使用用户名和密码注册或登录。账本保存在 Neon；首次登录时如云端没有账本，会上传本机现有记录。多设备保存采用最后一次保存覆盖。</div>
       <div class="divider"></div><button class="ghost" id="cloudLogout">退出云端账户</button>
     </div>
     <div class="card">
@@ -303,7 +303,7 @@
 
 <div id="toast"></div>
 
-<script>
+<script type="module">
 /* =========================================================
    分类（与 Excel 记账页一致）
    一级分类 → 二级项，改这里就能全站跟着变
@@ -370,7 +370,7 @@ function renderHeader(){
   $("hdOut").textContent = money(sumBy(cur,"支出"));
   $("hdIn").textContent = money(sumBy(cur,"收入"));
   $("hdDate").textContent = todayStr().replace(/-/g,"/");
-  $("hdSync").textContent = cfg.gistId ? "已接 Gist 备份" : "本地存储";
+  if ($("hdSync")) $("hdSync").textContent = window.cloudLedgerReady ? "云端已同步" : "未登录 · 本地暂存";
 }
 
 /* ---------- 记一笔 ---------- */
@@ -500,11 +500,9 @@ function rankHTML(rs, type, keyFn){
 /* ---------- 设置 ---------- */
 function renderSettings(){
   $("inOpening").value = Number(db.opening)||0;
-  $("inGistToken").value = cfg.gistToken || "";
-  $("inGistId").value = cfg.gistId || "";
   const total = db.records.reduce((a,r)=>a+(Number(r.amount)||0),0);
   $("dataInfo").innerHTML = `共 <b>${db.records.length}</b> 条记录，合计金额 ${money(total)}；<br>
-    数据保存在本浏览器（localStorage），换设备或清缓存前请先「导出 Excel」或「上传备份」。`;
+    本地保留临时缓存；登录云端账户后，账本会自动同步到 Neon。`;
 }
 $("btnSaveOpening").addEventListener("click", ()=>{
   const v = parseFloat($("inOpening").value);
@@ -849,114 +847,18 @@ function fillDays(){
   dd.value = keep;
 }
 
-/* ---------- Gist 备份（含自动同步） ---------- */
+/* ---------- 云端同步基础 ---------- */
 function setStatus(el, type, msg){
+  if(!el) return;
   el.className = "status " + type;
   el.textContent = msg;
 }
-async function gistRequest(method, path, token, body){
-  const r = await fetch("https://api.github.com/gists" + path, {
-    method,
-    headers: {
-      "Authorization": "Bearer " + token,
-      "Accept": "application/vnd.github+json",
-      "Content-Type": "application/json"
-    },
-    body: body ? JSON.stringify(body) : undefined
-  });
-  if(!r.ok){
-    let t = await r.text();
-    throw new Error("HTTP " + r.status + " " + t.slice(0,160));
-  }
-  return r.json();
-}
-
-/* 上传：覆盖当前 Gist（内部复用） */
-async function pushToGist(showStatus){
-  const token = (cfg.gistToken || "").trim();
-  const gid = (cfg.gistId || "").trim();
-  if(!token || !gid) return false;
-  const payload = {
-    description: "记账本备份 " + new Date().toLocaleString("zh-CN"),
-    public: false,
-    files: { "ledger.json": { content: JSON.stringify(db, null, 2) } }
-  };
-  try{
-    await gistRequest("PATCH", "/" + gid, token, payload);
-    if(showStatus) setStatus($("gistStatus"),"ok","已自动同步 · " + new Date().toLocaleTimeString("zh-CN"));
-    return true;
-  }catch(err){
-    if(showStatus) setStatus($("gistStatus"),"err","自动同步失败：" + err.message);
-    return false;
-  }
-}
-
-/* 防抖：保存后 3 秒再推送，避免连续操作频繁请求 */
 let pushTimer = null;
 function schedulePush(){
-  if(!cfg.gistToken || !cfg.gistId) return;
+  if(!window.cloudLedgerReady) return;
   clearTimeout(pushTimer);
-  pushTimer = setTimeout(()=>{ pushToGist(true); }, 3000);
+  pushTimer = setTimeout(()=>window.cloudLedgerPush?.(), 900);
 }
-
-/* 拉取：用云端覆盖本地 */
-async function pullFromGist(silent){
-  const token = (cfg.gistToken || "").trim();
-  const gid = (cfg.gistId || "").trim();
-  if(!token || !gid) return false;
-  try{
-    const j = await gistRequest("GET", "/" + gid, token);
-    const f = j.files["ledger.json"] || Object.values(j.files||{})[0];
-    if(!f || !f.content) throw new Error("Gist 里没找到 ledger.json");
-    const d = JSON.parse(f.content);
-    if(!d || !Array.isArray(d.records)) throw new Error("内容格式不对");
-    db = d; db.opening = Number(db.opening)||0;
-    saveDB(); renderAll();
-    if(!silent) setStatus($("gistStatus"),"ok","已恢复 " + db.records.length + " 条记录");
-    return true;
-  }catch(err){
-    if(!silent) setStatus($("gistStatus"),"err","失败：" + err.message);
-    return false;
-  }
-}
-
-/* 按钮：手动上传（首次创建 Gist / 手动覆盖） */
-$("btnGistUp").addEventListener("click", async ()=>{
-  const el = $("gistStatus");
-  const token = $("inGistToken").value.trim();
-  const gid = $("inGistId").value.trim();
-  if(!token){ setStatus(el,"err","先填 GitHub Token"); return; }
-  setStatus(el,"info","上传中…");
-  const payload = {
-    description: "记账本备份 " + new Date().toLocaleString("zh-CN"),
-    public: false,
-    files: { "ledger.json": { content: JSON.stringify(db, null, 2) } }
-  };
-  try{
-    let j;
-    if(gid) j = await gistRequest("PATCH", "/" + gid, token, payload);
-    else    j = await gistRequest("POST", "", token, payload);
-    cfg.gistToken = token; cfg.gistId = j.id; saveCfg(cfg);
-    $("inGistId").value = j.id;
-    setStatus(el,"ok","上传成功 · " + new Date().toLocaleTimeString("zh-CN") + " · Gist " + j.id);
-    renderHeader();
-  }catch(err){
-    setStatus(el,"err","失败：" + err.message);
-  }
-});
-
-/* 按钮：手动从云端恢复（会把输入框里的值写进 cfg） */
-$("btnGistDown").addEventListener("click", async ()=>{
-  const el = $("gistStatus");
-  const token = $("inGistToken").value.trim();
-  const gid = $("inGistId").value.trim();
-  if(!token || !gid){ setStatus(el,"err","Token 和 Gist ID 都要填"); return; }
-  if(!confirm("会用云端数据覆盖本机全部记录，确定？")) return;
-  cfg.gistToken = token; cfg.gistId = gid; saveCfg(cfg);   // 先落到配置，pullFromGist 才能读到
-  setStatus(el,"info","读取中…");
-  const ok = await pullFromGist(false);
-  if(ok) renderHeader();
-});
 
 /* ---------- 清空 ---------- */
 $("btnClear").addEventListener("click", ()=>{
@@ -979,84 +881,147 @@ document.querySelector("nav").addEventListener("click", e=>{
   window.scrollTo({top:0, behavior:"smooth"});
 });
 
-/* ---------- 切回标签页时自动拉一次（可选，成本很低） ---------- */
-document.addEventListener("visibilitychange", ()=>{
-  if(document.visibilityState === "visible" && cfg.gistToken && cfg.gistId){
-    pullFromGist(true);
-  }
-});
-
 /* ---------- 启动 ---------- */
 (function init(){
   fillDateSelects();
   $("inMonth").addEventListener("change", fillDays);
   fillC1();
   renderAll();
-  // 已配置 Gist 则页面加载时自动拉取云端最新数据
-  if(cfg.gistToken && cfg.gistId){
-    pullFromGist(true);
-  }
 })();
 
-/* ---------- CloudLedger 云端账户与同步 ---------- */
-const API_CFG_KEY = "cloudledger_api_base_v1";
-let cloudToken = sessionStorage.getItem("cloudledger_token") || "";
-let cloudUser = sessionStorage.getItem("cloudledger_user") || "";
-let cloudReady = false;
-function apiBase(){ return (localStorage.getItem(API_CFG_KEY) || $("apiBase")?.value || "").trim().replace(/\\/$/,""); }
-function cloudStatus(type,msg){ const el=$("cloudStatus"); if(el) setStatus(el,type,msg); }
-async function apiCall(path, options={}){
-  const base=apiBase();
-  if(!base) throw new Error("请先填写 Render API 地址");
-  const headers={"Content-Type":"application/json",...(options.headers||{})};
-  if(cloudToken) headers.Authorization="Bearer "+cloudToken;
-  const res=await fetch(base+path,{...options,headers});
-  if(!res.ok){ let msg="HTTP "+res.status; try{const j=await res.json();msg=j.error||msg;}catch{} throw new Error(msg); }
-  return res.status===204?null:res.json();
+/* ---------- Neon Auth + Data API ---------- */
+const NEON_DATABASE_URL = "https://ep-hidden-glitter-bk9r9rbs.c-2.ap-southeast-2.aws.neon.tech/neondb";
+let neon = null;
+let neonUser = null;
+window.cloudLedgerReady = false;
+
+function usernameEmail(username){
+  return username.trim().toLowerCase() + "@users.cloudledger.invalid";
+}
+function cloudStatus(type, message){
+  setStatus($("cloudStatus"), type, message);
+}
+function validateCloudCredentials(){
+  const username = $("cloudUsername").value.trim();
+  const password = $("cloudPassword").value;
+  if(!/^[a-zA-Z0-9_]{3,24}$/.test(username)){
+    cloudStatus("err","用户名需为 3-24 位字母、数字或下划线。");
+    return null;
+  }
+  if(password.length < 8){
+    cloudStatus("err","密码至少 8 位。");
+    return null;
+  }
+  return {username,password,email:usernameEmail(username)};
+}
+async function ensureNeonClient(){
+  if(neon) return neon;
+  cloudStatus("info","正在连接 Neon…");
+  const sdk = await import("https://esm.sh/@neondatabase/neon-js");
+  neon = sdk.createClient(NEON_DATABASE_URL);
+  return neon;
+}
+async function loadCloudLedger(){
+  const {data,error} = await neon.from("cloudledger_ledger")
+    .select("user_id,ledger,updated_at")
+    .eq("user_id",neonUser.id)
+    .limit(1);
+  if(error) throw error;
+  return data && data.length ? data[0] : null;
+}
+async function saveCloudLedger(){
+  if(!window.cloudLedgerReady || !neonUser) return;
+  const current = await loadCloudLedger();
+  const payload = {
+    ledger:{ver:1,opening:Number(db.opening)||0,records:db.records},
+    updated_at:new Date().toISOString()
+  };
+  let result;
+  if(current){
+    result = await neon.from("cloudledger_ledger").update(payload).eq("user_id",neonUser.id);
+  }else{
+    result = await neon.from("cloudledger_ledger").insert({user_id:neonUser.id,...payload});
+  }
+  if(result.error) throw result.error;
+  $("hdSync").textContent = "云端已同步";
+  cloudStatus("ok","云端同步正常 · "+neonUser.name);
+}
+window.cloudLedgerPush = async function(){
+  try{ await saveCloudLedger(); }
+  catch(error){
+    $("hdSync").textContent = "同步失败";
+    cloudStatus("err","自动同步失败："+(error.message||"请稍后重试"));
+  }
+};
+async function finishCloudLogin(user){
+  neonUser = user;
+  const remote = await loadCloudLedger();
+  if(remote && remote.ledger && Array.isArray(remote.ledger.records)){
+    db = {
+      ver:1,
+      opening:Number(remote.ledger.opening)||0,
+      records:remote.ledger.records
+    };
+    saveDB();
+    renderAll();
+    cloudStatus("ok","已登录："+(user.name||user.email)+" · 已载入云端账本");
+  }else{
+    await saveCloudLedger();
+    cloudStatus("ok","已登录："+(user.name||user.email)+" · 已将本机账本首次上传");
+  }
+  window.cloudLedgerReady = true;
+  $("hdSync").textContent = "云端已同步";
 }
 async function cloudAuth(mode){
-  const username=$("cloudUsername").value.trim(), password=$("cloudPassword").value;
-  if(username.length<3||password.length<8){cloudStatus("err","用户名至少 3 位，密码至少 8 位。");return;}
-  localStorage.setItem(API_CFG_KEY,apiBase());
-  cloudStatus("info",mode==="login"?"登录中…":"注册中…");
+  const input = validateCloudCredentials();
+  if(!input) return;
   try{
-    const result=await apiCall("/api/auth/"+mode,{method:"POST",body:JSON.stringify({username,password})});
-    cloudToken=result.token; cloudUser=result.username;
-    sessionStorage.setItem("cloudledger_token",cloudToken);sessionStorage.setItem("cloudledger_user",cloudUser);
-    const remote=await apiCall("/api/ledger");
-    if(remote.updatedAt && remote.updatedAt!=="0001-01-01T00:00:00+00:00"){
-      db={ver:1,opening:Number(remote.openingBalance)||0,records:Array.isArray(remote.records)?remote.records:[]};
-    }else{
-      await apiCall("/api/ledger",{method:"PUT",body:JSON.stringify({openingBalance:Number(db.opening)||0,records:db.records})});
+    await ensureNeonClient();
+    cloudStatus("info",mode==="register"?"正在创建账户…":"正在登录…");
+    if(mode==="register"){
+      await neon.auth.signUp.email({
+        email:input.email,
+        password:input.password,
+        name:input.username
+      });
     }
-    cloudReady=true;saveDB();renderAll();cloudStatus("ok","已登录："+cloudUser+" · 云端同步正常");$("hdSync").textContent="云端已同步";
-  }catch(err){cloudStatus("err","操作失败："+err.message);}
+    const {data} = await neon.auth.signIn.email({
+      email:input.email,
+      password:input.password,
+      rememberMe:true
+    });
+    await finishCloudLogin(data.user);
+    $("cloudPassword").value = "";
+  }catch(error){
+    window.cloudLedgerReady = false;
+    const message = error.message || "未知错误";
+    cloudStatus("err",(mode==="register"?"注册":"登录")+"失败："+message);
+  }
 }
 $("cloudLogin").addEventListener("click",()=>cloudAuth("login"));
 $("cloudRegister").addEventListener("click",()=>cloudAuth("register"));
-$("cloudLogout").addEventListener("click",()=>{
-  cloudToken="";cloudUser="";cloudReady=false;
-  sessionStorage.removeItem("cloudledger_token");sessionStorage.removeItem("cloudledger_user");
-  $("hdSync").textContent="未登录 · 本地暂存";cloudStatus("info","已退出登录。");
+$("cloudLogout").addEventListener("click",async()=>{
+  try{ if(neon) await neon.auth.signOut(); }catch(error){}
+  neonUser = null;
+  window.cloudLedgerReady = false;
+  $("hdSync").textContent = "未登录 · 本地暂存";
+  cloudStatus("info","已退出云端账户。");
 });
-if($("apiBase")) $("apiBase").value=localStorage.getItem(API_CFG_KEY)||"";
-if(cloudToken){
-  apiCall("/api/ledger").then(remote=>{
-    db={ver:1,opening:Number(remote.openingBalance)||0,records:Array.isArray(remote.records)?remote.records:[]};
-    cloudReady=true;renderAll();$("hdSync").textContent="云端已同步";cloudStatus("ok","已恢复云端账户："+cloudUser);
-  }).catch(err=>{cloudReady=false;$("hdSync").textContent="同步异常";cloudStatus("err","云端恢复失败："+err.message);});
-}
-function schedulePush(){
-  if(!cloudToken||!cloudReady)return;
-  clearTimeout(pushTimer);
-  pushTimer=setTimeout(async()=>{
-    try{
-      await apiCall("/api/ledger",{method:"PUT",body:JSON.stringify({openingBalance:Number(db.opening)||0,records:db.records})});
-      $("hdSync").textContent="云端已同步";
-    }catch(err){$("hdSync").textContent="同步失败";cloudStatus("err","自动同步失败："+err.message);}
-  },900);
-}
+(async function restoreNeonSession(){
+  try{
+    await ensureNeonClient();
+    const {data} = await neon.auth.getSession();
+    if(data && data.session && data.user){
+      await finishCloudLogin(data.user);
+    }else{
+      $("hdSync").textContent = "未登录 · 本地暂存";
+    }
+  }catch(error){
+    window.cloudLedgerReady = false;
+    $("hdSync").textContent = "云端未连接";
+    cloudStatus("err","Neon 连接失败："+(error.message||"请检查网络和 Neon 配置"));
+  }
+})();
 
-</script>
-</body>
+</script></body>
 </html>
