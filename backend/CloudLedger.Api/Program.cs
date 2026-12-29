@@ -82,7 +82,7 @@ app.MapGet("/api/ledger", async (ClaimsPrincipal principal, LedgerDbContext db) 
     var ledger = await db.Ledgers.FindAsync(userId);
     return Results.Ok(ledger is null
         ? new LedgerResponse(0, JsonDocument.Parse("{\"records\":[]}").RootElement, DateTimeOffset.MinValue)
-        : new LedgerResponse(ledger.OpeningBalance, JsonDocument.Parse(ledger.RecordsJson).RootElement, ledger.UpdatedAt));
+        : new LedgerResponse(ledger.OpeningBalance, JsonDocument.Parse(ledger.RecordsJson).RootElement.Clone(), ledger.UpdatedAt));
 }).RequireAuthorization();
 
 app.MapPut("/api/ledger", async (LedgerRequest request, ClaimsPrincipal principal, LedgerDbContext db) =>
