@@ -68,7 +68,15 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 builder.Services.AddAuthorization();
 
+var renderPort = Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrWhiteSpace(renderPort)) builder.WebHost.UseUrls("http://0.0.0.0:" + renderPort);
+
 var app = builder.Build();
+using (var scope = app.Services.CreateScope())
+{
+    var database = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await database.Database.EnsureCreatedAsync();
+}
 app.UseHttpsRedirection();
 app.UseCors("frontend");
 app.UseAuthentication();
