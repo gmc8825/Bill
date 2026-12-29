@@ -6,158 +6,27 @@
 <meta name="theme-color" content="#2F6FA6">
 <title>记账本</title>
 <style>
-  :root{
-    --blue:#2F6FA6; --blue-l:#E9F1F8;
-    --green:#3E8E6E; --green-l:#E8F4EF;
-    --orange:#C06A2B; --orange-l:#FBEEDF;
-    --purple:#6A5AA8; --purple-l:#EFECF8;
-    --ink:#1F2937; --ink2:#5B6675; --ink3:#939DAB;
-    --line:#E6EAF0; --bg:#F4F6F9; --card:#FFFFFF;
-    --red:#C0392B;
-    --radius:14px;
-  }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
-    font-family:"PingFang SC","Microsoft YaHei",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
-    font-size:15px;line-height:1.5}
-  body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
-
-  /* ---------- 顶部 ---------- */
-  header{
-    position:sticky;top:0;z-index:20;
-    background:linear-gradient(135deg,#2F6FA6,#3F86BE 55%,#6A5AA8);
-    color:#fff;padding:calc(14px + env(safe-area-inset-top)) 18px 16px;
-    border-radius:0 0 20px 20px;box-shadow:0 6px 18px rgba(47,111,166,.22);
-  }
-  .hd-top{display:flex;align-items:center;justify-content:space-between}
-  .hd-title{font-size:17px;font-weight:600;letter-spacing:.5px}
-  .hd-sub{font-size:12px;opacity:.8}
-  .hd-bal{margin-top:10px;display:flex;align-items:baseline;gap:8px}
-  .hd-bal .num{font-size:28px;font-weight:700;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
-  .hd-bal .lbl{font-size:12px;opacity:.85}
-  .hd-mini{display:flex;gap:18px;margin-top:8px;font-size:12px;opacity:.92}
-  .hd-mini b{font-weight:600}
-
-  /* ---------- 页面 ---------- */
-  main{padding:16px 14px 8px}
-  .page{display:none;animation:fade .18s ease}
-  .page.active{display:block}
-  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
-
-  .card{background:var(--card);border-radius:var(--radius);padding:16px;
-    box-shadow:0 1px 2px rgba(16,24,40,.04),0 4px 12px rgba(16,24,40,.05);margin-bottom:14px}
-  .card h3{margin:0 0 12px;font-size:14px;color:var(--ink2);font-weight:600;
-    display:flex;align-items:center;gap:8px}
-  .card h3::before{content:"";width:4px;height:14px;border-radius:2px;background:var(--blue)}
-  .card.g h3::before{background:var(--green)}
-  .card.o h3::before{background:var(--orange)}
-  .card.p h3::before{background:var(--purple)}
-
-  /* ---------- 表单 ---------- */
-  .field{margin-bottom:14px}
-  .field:last-child{margin-bottom:0}
-  label{display:block;font-size:12px;color:var(--ink3);margin-bottom:6px;font-weight:500}
-  input,select,textarea{
-    width:100%;padding:11px 12px;font-size:15px;color:var(--ink);
-    border:1px solid var(--line);border-radius:10px;background:#FAFBFC;
-    outline:none;font-family:inherit;transition:border-color .15s,box-shadow .15s;
-    -webkit-appearance:none;appearance:none;
-  }
-  select{background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23939DAB' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
-    background-repeat:no-repeat;background-position:right 12px center;padding-right:34px}
-  input:focus,select:focus,textarea:focus{border-color:var(--blue);background:#fff;box-shadow:0 0 0 3px rgba(47,111,166,.12)}
-  .row{display:flex;gap:10px}
-  .row>*{flex:1;min-width:0}
-
-  .seg{display:flex;background:#EFF3F8;border-radius:10px;padding:4px;gap:4px}
-  .seg button{flex:1;border:0;background:transparent;padding:9px 0;border-radius:8px;
-    font-size:14px;font-weight:600;color:var(--ink3);font-family:inherit;transition:.15s}
-  .seg button.on{background:#fff;color:var(--blue);box-shadow:0 1px 4px rgba(16,24,40,.1)}
-  .seg button.on.out{color:var(--orange)}
-
-  .amount-wrap{position:relative}
-  .amount-wrap .cur{position:absolute;left:12px;top:50%;transform:translateY(-50%);
-    color:var(--ink3);font-size:16px;font-weight:600}
-  .amount-wrap input{padding-left:30px;font-size:22px;font-weight:700;letter-spacing:-.3px;height:56px}
-
-  button.primary{width:100%;border:0;border-radius:12px;padding:15px;font-size:16px;font-weight:600;
-    color:#fff;background:linear-gradient(135deg,#2F6FA6,#3F86BE);font-family:inherit;
-    box-shadow:0 6px 16px rgba(47,111,166,.28);transition:transform .1s,opacity .15s}
-  button.primary:active{transform:scale(.985);opacity:.92}
-  button.primary.out{background:linear-gradient(135deg,#C06A2B,#D98243);box-shadow:0 6px 16px rgba(192,106,43,.28)}
-  button.ghost{width:100%;border:1px solid var(--line);background:#fff;color:var(--ink2);
-    border-radius:10px;padding:12px;font-size:14px;font-family:inherit;font-weight:500}
-  button.ghost:active{background:#F6F8FA}
-  .btn-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-
-  /* ---------- 明细 ---------- */
-  .monthbar{display:flex;overflow-x:auto;gap:8px;padding:2px 0 12px;scrollbar-width:none}
-  .monthbar::-webkit-scrollbar{display:none}
-  .chip{white-space:nowrap;padding:7px 14px;border-radius:20px;background:#fff;border:1px solid var(--line);
-    font-size:13px;color:var(--ink2);font-weight:500}
-  .chip.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
-
-  .list{background:#fff;border-radius:var(--radius);overflow:hidden;
-    box-shadow:0 1px 2px rgba(16,24,40,.04),0 4px 12px rgba(16,24,40,.05)}
-  .item{display:flex;align-items:center;gap:12px;padding:13px 15px;border-bottom:1px solid #F1F4F8}
-  .item:last-child{border-bottom:0}
-  .item .ico{width:38px;height:38px;border-radius:11px;flex:none;
-    display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600}
-  .item .ico.out{background:var(--orange-l);color:var(--orange)}
-  .item .ico.in{background:var(--green-l);color:var(--green)}
-  .item .mid{flex:1;min-width:0}
-  .item .t1{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .item .t2{font-size:12px;color:var(--ink3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .item .amt{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;flex:none}
-  .item .amt.out{color:var(--orange)}
-  .item .amt.in{color:var(--green)}
-  .item .del{border:0;background:transparent;color:#C9D0D9;font-size:18px;padding:4px 2px;flex:none}
-  .empty{text-align:center;color:var(--ink3);font-size:13px;padding:44px 0}
-  .empty span{font-size:30px;display:block;margin-bottom:8px;opacity:.5}
-
-  /* ---------- 统计 ---------- */
-  .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
-  .kpi{background:#fff;border-radius:12px;padding:14px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
-  .kpi .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
-  .kpi .k{font-size:12px;color:var(--ink3);margin-top:3px}
-  .kpi.o .v{color:var(--orange)} .kpi.g .v{color:var(--green)} .kpi.b .v{color:var(--blue)}
-
-  .bar-row{margin-bottom:12px}
-  .bar-row:last-child{margin-bottom:0}
-  .bar-top{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px}
-  .bar-top .n{color:var(--ink);font-weight:500}
-  .bar-top .a{color:var(--ink2);font-variant-numeric:tabular-nums}
-  .bar-bg{height:7px;background:#F0F3F7;border-radius:4px;overflow:hidden}
-  .bar-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,#2F6FA6,#5A9BD0);transition:width .5s ease}
-
-  /* ---------- 设置 ---------- */
-  .hint{font-size:12px;color:var(--ink3);line-height:1.65;margin-top:8px}
-  .hint code{background:#F1F4F8;padding:1px 5px;border-radius:4px;font-size:11px}
-  .status{font-size:12px;padding:8px 10px;border-radius:8px;margin-top:10px;display:none}
-  .status.ok{display:block;background:var(--green-l);color:var(--green)}
-  .status.err{display:block;background:#FDECEA;color:var(--red)}
-  .status.info{display:block;background:var(--blue-l);color:var(--blue)}
-  .divider{height:1px;background:var(--line);margin:16px 0}
-
-  /* ---------- 底部导航 ---------- */
-  nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;
-    background:rgba(255,255,255,.94);backdrop-filter:blur(12px);
-    border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-  nav button{flex:1;border:0;background:transparent;padding:8px 0 9px;font-family:inherit;
-    display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--ink3);font-size:11px;font-weight:500}
-  nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;
-    stroke-linecap:round;stroke-linejoin:round}
-  nav button.on{color:var(--blue);font-weight:600}
-
-  /* ---------- 提示 ---------- */
-  #toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translate(-50%,10px);
-    background:rgba(31,41,55,.92);color:#fff;font-size:13px;padding:10px 18px;border-radius:22px;
-    opacity:0;pointer-events:none;transition:.22s;z-index:60;max-width:80vw;text-align:center}
-  #toast.show{opacity:1;transform:translate(-50%,0)}
+:root{--blue:#38bdf8;--blue-l:#12304a;--green:#34d399;--green-l:#10372f;--orange:#fb923c;--orange-l:#3b281a;--purple:#8b9cfb;--purple-l:#222b4b;--ink:#e6f1ff;--ink2:#9fb4ca;--ink3:#71869d;--line:rgba(125,170,205,.18);--bg:#071321;--card:#0d1d2e;--red:#fb7185;--radius:14px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;padding:0;background:radial-gradient(ellipse at 50% -20%,#153553,#071321 58%);color:var(--ink);font-family:"PingFang SC","Microsoft YaHei",sans-serif;font-size:15px;line-height:1.5;min-height:100%}body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:20;background:rgba(9,27,44,.94);backdrop-filter:blur(18px);color:#eaf7ff;padding:calc(14px + env(safe-area-inset-top)) 18px 16px;border-bottom:1px solid rgba(56,189,248,.2);box-shadow:0 8px 30px #0004}.hd-top{display:flex;align-items:center;justify-content:space-between}.hd-title{font-size:17px;font-weight:700}.hd-sub{font-size:12px;color:#8daac4}.hd-bal{margin-top:10px;display:flex;align-items:baseline;gap:8px}.hd-bal .num{font-size:28px;font-weight:700;color:#e8f8ff}.hd-bal .lbl{font-size:12px;color:#91abc2}.hd-mini{display:flex;gap:18px;margin-top:8px;font-size:12px;color:#9db4c9}.hd-mini b{color:#d8efff}
+main{padding:16px 14px 8px;max-width:900px;margin:auto}.page{display:none;animation:fade .18s ease}.page.active{display:block}@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.card,.kpi,.list{background:linear-gradient(145deg,#10263afe,#0a1b2bfe);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:0 10px 28px #0003;margin-bottom:14px}.card h3{margin:0 0 12px;font-size:14px;color:#c7d9e9;font-weight:600;display:flex;align-items:center;gap:8px}.card h3:before{content:"";width:4px;height:14px;border-radius:2px;background:var(--blue)}.card.g h3:before{background:var(--green)}.card.o h3:before{background:var(--orange)}.card.p h3:before{background:var(--purple)}
+.field{margin-bottom:14px}.field:last-child{margin-bottom:0}label{display:block;font-size:12px;color:var(--ink3);margin-bottom:6px;font-weight:500}input,select,textarea{width:100%;padding:11px 12px;font-size:15px;color:var(--ink);border:1px solid #29445d;border-radius:10px;background:#091a2a;outline:none;font-family:inherit;min-width:0}select{background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237f9bb5' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:34px}input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px #38bdf81f}.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+.seg{display:flex;background:#091a2a;border:1px solid var(--line);border-radius:10px;padding:4px;gap:4px}.seg button{flex:1;border:0;background:transparent;padding:9px 0;border-radius:8px;font-size:14px;font-weight:600;color:var(--ink3);font-family:inherit}.seg button.on{background:#173b57;color:#7dd3fc}.seg button.on.out{color:#fdba74}.amount-wrap{position:relative}.amount-wrap .cur{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--ink3);font-size:16px;font-weight:600}.amount-wrap input{padding-left:30px;font-size:22px;font-weight:700;height:56px}
+button.primary{width:100%;border:0;border-radius:12px;padding:15px;font-size:16px;font-weight:700;color:#041523;background:linear-gradient(135deg,#38bdf8,#22d3ee);font-family:inherit;box-shadow:0 7px 22px #22d3ee26}button.primary:active{transform:scale(.985)}button.primary.out{background:linear-gradient(135deg,#fb923c,#fbbf24);color:#211306}button.ghost{width:100%;border:1px solid #29445d;background:#10263a;color:#b8cde0;border-radius:10px;padding:12px;font-size:14px;font-family:inherit;font-weight:500}.btn-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.monthbar{display:flex;overflow-x:auto;gap:8px;padding:2px 0 12px;scrollbar-width:none}.chip{white-space:nowrap;padding:7px 14px;border-radius:20px;background:#10263a;border:1px solid var(--line);font-size:13px;color:var(--ink2);font-weight:500}.chip.on{background:#155276;border-color:#38bdf8;color:#e7f8ff}
+.list{padding:0;overflow:hidden}.item{display:flex;align-items:center;gap:12px;padding:13px 15px;border-bottom:1px solid #7daacd1f}.item:last-child{border-bottom:0}.item .ico{width:38px;height:38px;border-radius:11px;flex:none;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600}.item .ico.out{background:var(--orange-l);color:var(--orange)}.item .ico.in{background:var(--green-l);color:var(--green)}.item .mid{flex:1;min-width:0}.item .t1{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.item .t2{font-size:12px;color:var(--ink3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.item .amt{font-size:16px;font-weight:700;flex:none}.item .amt.out{color:var(--orange)}.item .amt.in{color:var(--green)}.item .del{border:0;background:transparent;color:#6e879d;font-size:18px;padding:4px 2px;flex:none}.empty{text-align:center;color:var(--ink3);font-size:13px;padding:44px 0}.empty span{font-size:30px;display:block;margin-bottom:8px;opacity:.5}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}.kpi{padding:14px;margin:0}.kpi .v{font-size:20px;font-weight:700}.kpi .k{font-size:12px;color:var(--ink3);margin-top:3px}.kpi.o .v{color:var(--orange)}.kpi.g .v{color:var(--green)}.kpi.b .v{color:var(--blue)}.bar-row{margin-bottom:12px}.bar-top{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px}.bar-top .a{color:var(--ink2)}.bar-bg{height:7px;background:#1a344b;border-radius:4px;overflow:hidden}.bar-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,#0ea5e9,#22d3ee)}
+.hint{font-size:12px;color:var(--ink3);line-height:1.65;margin-top:8px}.hint code{background:#142b40;padding:1px 5px;border-radius:4px;font-size:11px}.divider{height:1px;background:var(--line);margin:16px 0}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;background:#071321f2;backdrop-filter:blur(16px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}nav button{flex:1;border:0;background:transparent;padding:8px 0 9px;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--ink3);font-size:11px;font-weight:500}nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}nav button.on{color:#38bdf8;font-weight:600}
+#toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translate(-50%,10px);background:#030d17f5;border:1px solid #31516c;color:#fff;font-size:13px;padding:10px 18px;border-radius:22px;opacity:0;pointer-events:none;transition:.22s;z-index:90;max-width:80vw;text-align:center}#toast.show{opacity:1;transform:translate(-50%,0)}
+#authGate{position:fixed;inset:0;z-index:100;background:radial-gradient(ellipse at 50% 0%,#163a58,#071321 65%);display:flex;align-items:center;justify-content:center;padding:22px}#authGate.hidden{display:none}.auth-card{width:min(420px,100%);background:#0d1d2ef5;border:1px solid #38bdf840;border-radius:20px;padding:26px;box-shadow:0 22px 70px #0006}.auth-brand{font-size:24px;font-weight:800;color:#dff7ff}.auth-desc{font-size:13px;color:#91abc2;margin:5px 0 22px}.auth-switch{display:flex;gap:12px;margin-top:15px;justify-content:center;font-size:13px;color:#9fb4ca}.auth-switch button{border:0;background:none;color:#38bdf8;font:inherit;padding:0}.auth-error{color:#fda4af;font-size:13px;min-height:20px;margin:10px 0}#sessionNotice{display:none;position:fixed;inset:0;z-index:110;background:#000b;align-items:center;justify-content:center;padding:24px}#sessionNotice.show{display:flex}.notice-card{max-width:390px;background:#10263a;border:1px solid #fb923c;border-radius:16px;padding:22px;text-align:center}.notice-card button{margin-top:16px}
+@media(min-width:760px){main{padding-left:24px;padding-right:24px}.card{padding:20px}.auth-card{padding:30px}}
 </style>
 </head>
 <body>
 
+<div id="authGate"><div class="auth-card"><div class="auth-brand">BILL · 云端记账本</div><div class="auth-desc">登录账号，随时随地管理你的账本</div><div class="field"><label>用户名</label><input id="authUsername" autocomplete="username" placeholder="请输入用户名"></div><div class="field"><label>密码</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="请输入密码"></div><div class="auth-error" id="authError"></div><button class="primary" id="authSubmit">登录</button><div class="auth-switch"><span id="authModeText">还没有账号？</span><button id="authToggle">立即注册</button></div><div class="hint">忘记密码无法找回，请妥善保管账号密码。</div></div></div><div id="sessionNotice"><div class="notice-card"><h3>账号已在其他设备登录</h3><p>检测到你的账号已在新设备登录。为避免数据冲突，请退出当前账号。</p><button class="primary" id="sessionLogout">退出登录</button></div></div>
 <header>
   <div class="hd-top">
     <div>
@@ -267,27 +136,6 @@
       </div>
     </div>
 
-    <div class="card p">
-      <h3>云备份（GitHub Gist，不依赖公司账号）</h3>
-      <div class="field">
-        <label>GitHub Token</label>
-        <input type="password" id="inGistToken" placeholder="ghp_... 或 github_pat_...（只需 gist 权限）">
-      </div>
-      <div class="field">
-        <label>Gist ID（第一次留空，上传后自动填入）</label>
-        <input type="text" id="inGistId" placeholder="留空则自动创建">
-      </div>
-      <div class="btn-grid">
-        <button class="ghost" id="btnGistUp">上传备份</button>
-        <button class="ghost" id="btnGistDown">从云端恢复</button>
-      </div>
-      <div class="status" id="gistStatus"></div>
-      <div class="hint">
-        每次上传覆盖同一个 Gist，Gist 自带版本历史，写坏了能翻回去。
-        Token 只存在本机浏览器里，不会传给任何第三方。
-      </div>
-    </div>
-
     <div class="card">
       <h3>数据</h3>
       <div class="hint" id="dataInfo"></div>
@@ -328,33 +176,13 @@ const CATS = {
 };
 const INCOME_CATS = ["工资","报销","红包","理财收益","其他收入"];
 
-const LS_KEY = "gmc_ledger_v1";
-const LS_CFG = "gmc_ledger_cfg_v1";
-
-/* ---------- 存储 ---------- */
-function defaultDB(){ return { ver:1, opening:0, records:[] }; }
-function loadDB(){
-  try{
-    const raw = localStorage.getItem(LS_KEY);
-    if(!raw) return defaultDB();
-    const d = JSON.parse(raw);
-    if(!d || !Array.isArray(d.records)) return defaultDB();
-    d.opening = Number(d.opening) || 0;
-    return d;
-  }catch(e){ return defaultDB(); }
-}
-function saveDB(){
-  try{ localStorage.setItem(LS_KEY, JSON.stringify(db)); }
-  catch(e){ toast("本地存储写入失败，可能空间已满"); }
-}
-let db = loadDB();
-
-function loadCfg(){
-  try{ return JSON.parse(localStorage.getItem(LS_CFG) || "{}"); }catch(e){ return {}; }
-}
-function saveCfg(c){ try{ localStorage.setItem(LS_CFG, JSON.stringify(c)); }catch(e){} }
-let cfg = loadCfg();
-
+const API_BASE = "https://YOUR-RENDER-SERVICE.onrender.com";
+let db={ver:1,opening:0,records:[]},syncState="未登录",authMode="login",signedIn=false,sessionTimer=null;
+let pendingWrites=[];
+function saveDB(){try{localStorage.setItem("bill_pending_cache",JSON.stringify({db,pendingWrites}));}catch(e){}}
+function setSyncState(label){syncState=label;const el=$("hdSync");if(el)el.textContent=label;}
+async function api(path,options={}){const response=await fetch(API_BASE+path,{...options,credentials:"include",headers:{"Content-Type":"application/json",...(options.headers||{})}});if(response.status===401)throw Object.assign(new Error("登录状态已失效，请重新登录。"),{status:401});if(!response.ok){let msg="请求失败（HTTP "+response.status+"）";try{const j=await response.json();msg=j.error||msg;}catch{}throw new Error(msg);}if(response.status===204)return null;return response.json();}
+async function loadCloud(){setSyncState("正在同步");const d=await api("/api/ledger");db={ver:1,opening:Number(d.openingBalance)||0,records:(d.records||[]).map(r=>({id:r.id,date:r.date,type:r.type,c1:r.category,c2:r.subcategory,amount:Number(r.amount),note:r.note||"",ts:new Date(r.createdAtUtc).getTime()||Date.now()}))};saveDB();renderAll();setSyncState("已同步");}
 /* ---------- 小工具 ---------- */
 const $ = id => document.getElementById(id);
 const money = n => "¥" + (Number(n)||0).toFixed(2);
@@ -381,7 +209,7 @@ function renderHeader(){
   $("hdOut").textContent = money(sumBy(cur,"支出"));
   $("hdIn").textContent = money(sumBy(cur,"收入"));
   $("hdDate").textContent = todayStr().replace(/-/g,"/");
-  $("hdSync").textContent = cfg.gistId ? "已接 Gist 备份" : "本地存储";
+  $("hdSync").textContent = syncState;
 }
 
 /* ---------- 记一笔 ---------- */
@@ -408,25 +236,14 @@ $("segType").addEventListener("click", e=>{
 });
 $("inC1").addEventListener("change", fillC2);
 
-$("btnSave").addEventListener("click", ()=>{
-  const amt = parseFloat($("inAmount").value);
-  if(!(amt > 0)){ toast("请填写大于 0 的金额"); $("inAmount").focus(); return; }
-  const rec = {
-    id: "r" + Date.now() + Math.random().toString(36).slice(2,6),
-    date: pickDate(),
-    type: curType,
-    c1: $("inC1").value,
-    c2: $("inC2").value,
-    amount: Math.round(amt*100)/100,
-    note: $("inNote").value.trim(),
-    ts: Date.now()
-  };
-  db.records.push(rec);
-  saveDB();
-  schedulePush();          // ← 新增：保存后自动同步
-  $("inAmount").value = ""; $("inNote").value = "";
-  renderAll();
-  toast((rec.type === "收入" ? "已记收入 " : "已记支出 ") + money(rec.amount));
+$("btnSave").addEventListener("click",async ()=>{
+ const amt=parseFloat($("inAmount").value);if(!(amt>0)){toast("请填写大于 0 的金额");$("inAmount").focus();return;}
+ const rec={id:crypto.randomUUID(),date:pickDate(),type:curType,c1:$("inC1").value,c2:$("inC2").value,amount:Math.round(amt*100)/100,note:$("inNote").value.trim(),ts:Date.now()};
+ const body={type:rec.type,amount:rec.amount,date:rec.date,category:rec.c1,subcategory:rec.c2,note:rec.note};
+ $("btnSave").disabled=true;setSyncState("正在同步");
+ try{const saved=await api("/api/ledger",{method:"POST",body:JSON.stringify(body)});rec.id=saved.id;rec.ts=new Date(saved.createdAtUtc).getTime()||Date.now();db.records.push(rec);$("inAmount").value="";$("inNote").value="";renderAll();setSyncState("已同步");toast((rec.type==="收入"?"已记收入 ":"已记支出 ")+money(rec.amount)+" · 云端已保存");}
+ catch(e){pendingWrites.push({path:"/api/ledger",method:"POST",body});saveDB();setSyncState("同步失败 · 本地暂存");toast("云端保存失败，已暂存待重试："+e.message);}
+ finally{$("btnSave").disabled=false;}
 });
 
 /* ---------- 明细 ---------- */
@@ -466,14 +283,7 @@ function renderList(){
     </div>`;
   }).join("");
 }
-$("listBox").addEventListener("click", e=>{
-  const b = e.target.closest("[data-del]"); if(!b) return;
-  const id = b.dataset.del;
-  if(!confirm("删除这条记录？")) return;
-  db.records = db.records.filter(r=>r.id !== id);
-  saveDB(); renderAll(); toast("已删除");
-  schedulePush();          // ← 新增：删除后自动同步
-});
+$("listBox").addEventListener("click",async e=>{const b=e.target.closest("[data-del]");if(!b)return;const id=b.dataset.del;if(!confirm("删除这条记录？"))return;try{await api("/api/ledger/"+id,{method:"DELETE"});db.records=db.records.filter(r=>r.id!==id);renderAll();setSyncState("已同步");toast("已删除并同步");}catch(err){toast("删除失败："+err.message);setSyncState("同步失败");}});
 function esc(s){
   return String(s||"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
@@ -509,20 +319,8 @@ function rankHTML(rs, type, keyFn){
 }
 
 /* ---------- 设置 ---------- */
-function renderSettings(){
-  $("inOpening").value = Number(db.opening)||0;
-  $("inGistToken").value = cfg.gistToken || "";
-  $("inGistId").value = cfg.gistId || "";
-  const total = db.records.reduce((a,r)=>a+(Number(r.amount)||0),0);
-  $("dataInfo").innerHTML = `共 <b>${db.records.length}</b> 条记录，合计金额 ${money(total)}；<br>
-    数据保存在本浏览器（localStorage），换设备或清缓存前请先「导出 Excel」或「上传备份」。`;
-}
-$("btnSaveOpening").addEventListener("click", ()=>{
-  const v = parseFloat($("inOpening").value);
-  db.opening = isNaN(v) ? 0 : Math.round(v*100)/100;
-  saveDB(); renderAll(); toast("期初余额已保存");
-  schedulePush();          // ← 新增：改期初余额后自动同步
-});
+function renderSettings(){ $("inOpening").value=Number(db.opening)||0;const total=db.records.reduce((a,r)=>a+(Number(r.amount)||0),0);$("dataInfo").innerHTML=`共 <b>${db.records.length}</b> 条记录，合计金额 ${money(total)}；<br>数据保存在云端账号中，可在其他设备登录继续使用。`; }
+$("btnSaveOpening").addEventListener("click",async ()=>{const v=parseFloat($("inOpening").value),openingBalance=isNaN(v)?0:Math.round(v*100)/100;setSyncState("正在同步");try{await api("/api/settings",{method:"PUT",body:JSON.stringify({openingBalance})});db.opening=openingBalance;renderAll();setSyncState("已同步");toast("期初余额已保存并同步");}catch(e){$("inOpening").value=db.opening;setSyncState("同步失败");toast("保存失败："+e.message);}});
 
 /* =========================================================
    导出 Excel（纯前端生成 xlsx：公式 + 配色 + 冻结 + 汇总）
@@ -860,122 +658,16 @@ function fillDays(){
   dd.value = keep;
 }
 
-/* ---------- Gist 备份（含自动同步） ---------- */
-function setStatus(el, type, msg){
-  el.className = "status " + type;
-  el.textContent = msg;
-}
-async function gistRequest(method, path, token, body){
-  const r = await fetch("https://api.github.com/gists" + path, {
-    method,
-    headers: {
-      "Authorization": "Bearer " + token,
-      "Accept": "application/vnd.github+json",
-      "Content-Type": "application/json"
-    },
-    body: body ? JSON.stringify(body) : undefined
-  });
-  if(!r.ok){
-    let t = await r.text();
-    throw new Error("HTTP " + r.status + " " + t.slice(0,160));
-  }
-  return r.json();
-}
-
-/* 上传：覆盖当前 Gist（内部复用） */
-async function pushToGist(showStatus){
-  const token = (cfg.gistToken || "").trim();
-  const gid = (cfg.gistId || "").trim();
-  if(!token || !gid) return false;
-  const payload = {
-    description: "记账本备份 " + new Date().toLocaleString("zh-CN"),
-    public: false,
-    files: { "ledger.json": { content: JSON.stringify(db, null, 2) } }
-  };
-  try{
-    await gistRequest("PATCH", "/" + gid, token, payload);
-    if(showStatus) setStatus($("gistStatus"),"ok","已自动同步 · " + new Date().toLocaleTimeString("zh-CN"));
-    return true;
-  }catch(err){
-    if(showStatus) setStatus($("gistStatus"),"err","自动同步失败：" + err.message);
-    return false;
-  }
-}
-
-/* 防抖：保存后 3 秒再推送，避免连续操作频繁请求 */
-let pushTimer = null;
-function schedulePush(){
-  if(!cfg.gistToken || !cfg.gistId) return;
-  clearTimeout(pushTimer);
-  pushTimer = setTimeout(()=>{ pushToGist(true); }, 3000);
-}
-
-/* 拉取：用云端覆盖本地 */
-async function pullFromGist(silent){
-  const token = (cfg.gistToken || "").trim();
-  const gid = (cfg.gistId || "").trim();
-  if(!token || !gid) return false;
-  try{
-    const j = await gistRequest("GET", "/" + gid, token);
-    const f = j.files["ledger.json"] || Object.values(j.files||{})[0];
-    if(!f || !f.content) throw new Error("Gist 里没找到 ledger.json");
-    const d = JSON.parse(f.content);
-    if(!d || !Array.isArray(d.records)) throw new Error("内容格式不对");
-    db = d; db.opening = Number(db.opening)||0;
-    saveDB(); renderAll();
-    if(!silent) setStatus($("gistStatus"),"ok","已恢复 " + db.records.length + " 条记录");
-    return true;
-  }catch(err){
-    if(!silent) setStatus($("gistStatus"),"err","失败：" + err.message);
-    return false;
-  }
-}
-
-/* 按钮：手动上传（首次创建 Gist / 手动覆盖） */
-$("btnGistUp").addEventListener("click", async ()=>{
-  const el = $("gistStatus");
-  const token = $("inGistToken").value.trim();
-  const gid = $("inGistId").value.trim();
-  if(!token){ setStatus(el,"err","先填 GitHub Token"); return; }
-  setStatus(el,"info","上传中…");
-  const payload = {
-    description: "记账本备份 " + new Date().toLocaleString("zh-CN"),
-    public: false,
-    files: { "ledger.json": { content: JSON.stringify(db, null, 2) } }
-  };
-  try{
-    let j;
-    if(gid) j = await gistRequest("PATCH", "/" + gid, token, payload);
-    else    j = await gistRequest("POST", "", token, payload);
-    cfg.gistToken = token; cfg.gistId = j.id; saveCfg(cfg);
-    $("inGistId").value = j.id;
-    setStatus(el,"ok","上传成功 · " + new Date().toLocaleTimeString("zh-CN") + " · Gist " + j.id);
-    renderHeader();
-  }catch(err){
-    setStatus(el,"err","失败：" + err.message);
-  }
-});
-
-/* 按钮：手动从云端恢复（会把输入框里的值写进 cfg） */
-$("btnGistDown").addEventListener("click", async ()=>{
-  const el = $("gistStatus");
-  const token = $("inGistToken").value.trim();
-  const gid = $("inGistId").value.trim();
-  if(!token || !gid){ setStatus(el,"err","Token 和 Gist ID 都要填"); return; }
-  if(!confirm("会用云端数据覆盖本机全部记录，确定？")) return;
-  cfg.gistToken = token; cfg.gistId = gid; saveCfg(cfg);   // 先落到配置，pullFromGist 才能读到
-  setStatus(el,"info","读取中…");
-  const ok = await pullFromGist(false);
-  if(ok) renderHeader();
-});
-
+/* ---------- 账号与会话 ---------- */
+function showAuthError(m){$("authError").textContent=m||"";}
+$("authToggle").addEventListener("click",()=>{authMode=authMode==="login"?"register":"login";$("authSubmit").textContent=authMode==="login"?"登录":"注册账号";$("authModeText").textContent=authMode==="login"?"还没有账号？":"已有账号？";$("authToggle").textContent=authMode==="login"?"立即注册":"返回登录";$("authPassword").autocomplete=authMode==="login"?"current-password":"new-password";showAuthError("");});
+$("authSubmit").addEventListener("click",async ()=>{const username=$("authUsername").value.trim(),password=$("authPassword").value;if(!username||!password){showAuthError("用户名和密码不能为空。");return;}$("authSubmit").disabled=true;showAuthError("正在连接服务器…");try{if(authMode==="register"){await api("/api/auth/register",{method:"POST",body:JSON.stringify({username,password})});authMode="login";$("authSubmit").textContent="登录";$("authModeText").textContent="还没有账号？";$("authToggle").textContent="立即注册";showAuthError("注册成功，请登录。");}else{await api("/api/auth/login",{method:"POST",body:JSON.stringify({username,password})});await enterApp();}}catch(e){showAuthError(e.message);}finally{$("authSubmit").disabled=false;}});
+async function enterApp(){await loadCloud();signedIn=true;$("authGate").classList.add("hidden");startSessionCheck();}
+function startSessionCheck(){clearInterval(sessionTimer);sessionTimer=setInterval(async()=>{if(!signedIn)return;try{await api("/api/auth/me");}catch(e){signedIn=false;clearInterval(sessionTimer);$("sessionNotice").classList.add("show");}},15000);}
+async function logout(){clearInterval(sessionTimer);signedIn=false;try{await api("/api/auth/logout",{method:"POST"});}catch{}$("sessionNotice").classList.remove("show");$("authGate").classList.remove("hidden");$("authPassword").value="";showAuthError("已退出登录。");}
+$("sessionLogout").addEventListener("click",logout);
 /* ---------- 清空 ---------- */
-$("btnClear").addEventListener("click", ()=>{
-  if(!confirm("确定清空所有记录？（期初余额保留）")) return;
-  if(!confirm("再确认一次：清空后只能用备份恢复。")) return;
-  db.records = []; saveDB(); renderAll(); toast("已清空");
-  schedulePush();
-});
+$("btnClear").addEventListener("click",async ()=>{if(!confirm("确定清空当前账号的全部记录？（期初余额保留）"))return;if(!confirm("再确认一次：清空后无法恢复。"))return;try{for(const r of [...db.records])await api("/api/ledger/"+r.id,{method:"DELETE"});db.records=[];renderAll();setSyncState("已同步");toast("已清空并同步");}catch(e){setSyncState("同步失败");toast("清空中断："+e.message);}});
 
 /* ---------- 渲染总入口 ---------- */
 function renderAll(){
@@ -990,24 +682,8 @@ document.querySelector("nav").addEventListener("click", e=>{
   window.scrollTo({top:0, behavior:"smooth"});
 });
 
-/* ---------- 切回标签页时自动拉一次（可选，成本很低） ---------- */
-document.addEventListener("visibilitychange", ()=>{
-  if(document.visibilityState === "visible" && cfg.gistToken && cfg.gistId){
-    pullFromGist(true);
-  }
-});
-
 /* ---------- 启动 ---------- */
-(function init(){
-  fillDateSelects();
-  $("inMonth").addEventListener("change", fillDays);
-  fillC1();
-  renderAll();
-  // 已配置 Gist 则页面加载时自动拉取云端最新数据
-  if(cfg.gistToken && cfg.gistId){
-    pullFromGist(true);
-  }
-})();
+(async function init(){fillDateSelects();$("inMonth").addEventListener("change",fillDays);fillC1();renderAll();try{await api("/api/auth/me");await enterApp();}catch(e){$("authGate").classList.remove("hidden");setSyncState("未登录");}})();
 </script>
 </body>
 </html>
