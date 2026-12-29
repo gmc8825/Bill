@@ -16,7 +16,7 @@
 
 ### 2. Render API
 
-使用 Render 创建 Docker Web Service，Dockerfile 路径填写 `server/Bill.Api/Dockerfile`。设置环境变量：
+使用 Render 创建 Docker Web Service，将 **Root Directory** 设置为 `server`，Dockerfile 路径填写 `Bill.Api/Dockerfile`。设置环境变量：
 
 - `DATABASE_URL`：Supabase PostgreSQL 连接 URI。
 - `JWT_SECRET`：至少 32 字节的随机长密钥。
