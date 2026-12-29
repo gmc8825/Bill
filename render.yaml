@@ -2,6 +2,7 @@ services:
   - type: web
     name: cloudledger-api
     runtime: docker
+    plan: free
     branch: feature/cloudledger-cloud-backend
     rootDir: backend
     dockerfilePath: ./CloudLedger.Api/Dockerfile
