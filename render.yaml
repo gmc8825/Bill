@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: cloudledger-api
+    runtime: docker
+    branch: feature/cloudledger-cloud-backend
+    rootDir: backend
+    dockerfilePath: ./CloudLedger.Api/Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
