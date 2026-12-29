@@ -955,6 +955,7 @@ window.cloudLedgerPush = async function(){
 };
 async function finishCloudLogin(user){
   neonUser = user;
+  window.cloudLedgerReady = true;
   const remote = await loadCloudLedger();
   if(remote && remote.ledger && Array.isArray(remote.ledger.records)){
     db = {
