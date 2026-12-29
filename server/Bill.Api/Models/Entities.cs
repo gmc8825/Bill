@@ -37,6 +37,6 @@ public sealed class UserSettings
 
 public sealed record RegisterRequest(string Username, string Password);
 public sealed record LoginRequest(string Username, string Password);
-public sealed record EntryRequest(string Type, decimal Amount, DateOnly Date, string Category, string Subcategory, string? Note);
+public sealed record EntryRequest(Guid? Id, string Type, decimal Amount, DateOnly Date, string Category, string Subcategory, string? Note);
 public sealed record SettingsRequest(decimal OpeningBalance);
 public sealed record EntryResponse(Guid Id, string Type, decimal Amount, DateOnly Date, string Category, string Subcategory, string Note, DateTime CreatedAtUtc, DateTime UpdatedAtUtc);
