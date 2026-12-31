@@ -606,6 +606,8 @@ document.getElementById("page-stat").addEventListener("click", e=>{const b=e.tar
 
 document.querySelector("nav").addEventListener("click", e=>{
   const b = e.target.closest("button"); if(!b) return;
+  // 每次进入“记一笔”页面时，日期自动重置为今天
+  if(b.dataset.p === "page-add") fillDateSelects();
   document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on", x === b));
   document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active", p.id === b.dataset.p));
   document.body.classList.toggle("stat-view", b.dataset.p === "page-stat");
